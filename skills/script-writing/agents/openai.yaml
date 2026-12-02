@@ -1,0 +1,4 @@
+interface:
+  display_name: "剧本创作"
+  short_description: "按阶段总控创作与审读剧本"
+  default_prompt: "使用 $script-writing 技能，遵循我的格式和改编约束，规划或创作这份剧本。"

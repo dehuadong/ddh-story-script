@@ -1,0 +1,356 @@
+#!/usr/bin/env python3
+"""Check the structure and local references of the script-writing skill."""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+
+EXPECTED_STAGES = (
+    "P0-立项与素材.md",
+    "P1-素材分析.md",
+    "P2-创作定位与改编.md",
+    "P3-故事构建.md",
+    "P4-故事总纲.md",
+    "P5-单元规划.md",
+    "P6-剧本创作.md",
+    "P7-审稿修订.md",
+)
+EXPECTED_STAGE_DIRS = (
+    "P0-立项与素材/",
+    "P1-素材分析/",
+    "P2-创作定位与改编/",
+    "P3-故事构建/",
+    "P4-故事总纲/",
+    "P5-单元规划/",
+    "P6-剧本创作/",
+    "P7-审稿修订/",
+)
+REQUIRED_REFERENCES = (
+    "剧本格式规范.md",
+    "产物目录结构.md",
+    "输入定位与读取.md",
+    "Finalize-定稿归档.md",
+    "阶段瞄点使用.md",
+)
+INPUT_CONTRACTS = {
+    "P0-立项与素材.md": ("CHAT-REQUEST", "PROJECT-INDEX", "P0-SOURCES", "SRC-{SOURCE_ID}"),
+    "P1-素材分析.md": ("P0-SPEC", "P0-SOURCES", "SRC-{SOURCE_ID}"),
+    "P2-创作定位与改编.md": ("P0-SPEC", "P1-ANALYSIS", "CHAT-REQUEST"),
+    "P3-故事构建.md": ("P0-SPEC", "P2-DECISIONS", "CHAT-REQUEST"),
+    "P4-故事总纲.md": ("P3-STORY", "P0-SPEC", "P4-OUTLINE"),
+    "P5-单元规划.md": ("P4-OUTLINE", "P0-SPEC", "P5-UNIT-{UNIT_ID}"),
+    "P6-剧本创作.md": ("P5-UNIT-{UNIT_ID}", "P0-SPEC", "P4-OUTLINE", "P6-SCRIPT-{UNIT_ID}"),
+    "P7-审稿修订.md": ("P6-SCRIPT-{UNIT_ID}", "P5-UNIT-{UNIT_ID}", "P0-SPEC"),
+}
+OUTPUT_CONTRACTS = {
+    "P0-立项与素材.md": ("P0-SPEC", "PROJECT-INDEX", "P0-SOURCES"),
+    "P1-素材分析.md": ("P1-ANALYSIS",),
+    "P2-创作定位与改编.md": ("P2-DECISIONS",),
+    "P3-故事构建.md": ("P3-STORY",),
+    "P4-故事总纲.md": ("P4-OUTLINE", "P4-CHAR-{CHAR_ID}"),
+    "P5-单元规划.md": ("P5-UNIT-{UNIT_ID}", "P5-SCENES-{UNIT_ID}"),
+    "P6-剧本创作.md": ("P6-SCRIPT-WHOLE", "P6-SCRIPT-{UNIT_ID}"),
+    "P7-审稿修订.md": ("P7-REVIEW-{SCOPE}-{VERSION}",),
+}
+CONTROL_INPUTS = {
+    "P0": ("CHAT-REQUEST", "PROJECT-INDEX"),
+    "P1": ("P0-SPEC", "P0-SOURCES", "SRC-{SOURCE_ID}"),
+    "P2": ("P0-SPEC", "P1-ANALYSIS", "CHAT-REQUEST"),
+    "P3": ("P0-SPEC", "P2-DECISIONS", "CHAT-REQUEST"),
+    "P4": ("P3-STORY", "P0-SPEC"),
+    "P5": ("P4-OUTLINE", "P0-SPEC", "P5-UNIT-{UNIT_ID}"),
+    "P6": ("P5-UNIT-{UNIT_ID}", "P4-OUTLINE", "P6-SCRIPT-{UNIT_ID}", "P0-SPEC"),
+    "P7": ("P6-SCRIPT-{UNIT_ID}", "P5-UNIT-{UNIT_ID}", "P0-SPEC"),
+    "Finalize": ("FINALIZE-TARGET",),
+}
+MARKDOWN_LINK = re.compile(r"\]\((?P<target>[^)\s]+)(?:\s+[^)]*)?\)")
+TEMPLATE_REFERENCE = re.compile(chr(96) + r"(?P<target>templates/[^" + chr(96) + r"]+)" + chr(96))
+
+
+def table_cells(row: str) -> list[str]:
+    return [cell.strip() for cell in row.strip("|").split("|")]
+
+
+def validate(skill_root: Path) -> list[str]:
+    errors: list[str] = []
+    skill_file = skill_root / "SKILL.md"
+    if not skill_file.is_file():
+        return [f"Missing SKILL.md: {skill_file}"]
+
+    skill_text = skill_file.read_text(encoding="utf-8-sig")
+    frontmatter_match = re.match(
+        r"\A---\r?\n(?P<body>.*?)\r?\n---(?:\r?\n|\Z)",
+        skill_text,
+        flags=re.DOTALL,
+    )
+    if not frontmatter_match:
+        errors.append("SKILL.md must start with a YAML frontmatter block.")
+        frontmatter = ""
+    else:
+        frontmatter = frontmatter_match.group("body")
+
+    name_match = re.search(r"(?m)^name:\s*([a-z0-9-]+)\s*$", frontmatter)
+    if not name_match:
+        errors.append("Frontmatter must contain a lowercase hyphen-case name.")
+    elif name_match.group(1) != skill_root.name:
+        errors.append(
+            f"Frontmatter name '{name_match.group(1)}' does not match "
+            f"folder name '{skill_root.name}'."
+        )
+
+    description_match = re.search(r"(?m)^description:\s*(\S.*)$", frontmatter)
+    if not description_match:
+        errors.append("Frontmatter must contain a non-empty description.")
+    elif len(description_match.group(1).strip().strip("\"'")) > 1024:
+        errors.append("Frontmatter description exceeds 1024 characters.")
+
+    for stage_file in EXPECTED_STAGES:
+        stage_path = skill_root / "references" / stage_file
+        if not stage_path.is_file():
+            errors.append(f"Missing stage method: references/{stage_file}")
+            continue
+        stage_text = stage_path.read_text(encoding="utf-8-sig")
+        for required_heading in ("职责", "输入", "执行方法", "产物契约"):
+            if not re.search(rf"(?m)^##\s+{required_heading}\s*$", stage_text):
+                errors.append(f"{stage_file} is missing the {required_heading} section.")
+        if not re.search(r"(?m)^##\s+(确认与交接|交接与完成|完成检查)\s*$", stage_text):
+            errors.append(f"{stage_file} is missing a handoff/completion section.")
+        if not re.search(r"(?m)^###\s+输入定位契约\s*$", stage_text):
+            errors.append(f"{stage_file} is missing its input locator contract.")
+        for input_id in INPUT_CONTRACTS.get(stage_file, ()):
+            if input_id not in stage_text:
+                errors.append(f"{stage_file} input contract is missing {input_id}.")
+        for output_id in OUTPUT_CONTRACTS.get(stage_file, ()):
+            if output_id not in stage_text:
+                errors.append(f"{stage_file} artifact contract is missing {output_id}.")
+
+    for reference in REQUIRED_REFERENCES:
+        if not (skill_root / "references" / reference).is_file():
+            errors.append(f"Missing required reference: references/{reference}")
+
+    directory_map = skill_root / "references" / "产物目录结构.md"
+    directory_text = ""
+    if directory_map.is_file():
+        directory_text = directory_map.read_text(encoding="utf-8-sig")
+        for stage in range(8):
+            if not re.search(rf"(?m)^\|\s*P{stage}\s*\|", directory_text):
+                errors.append(f"Artifact path map is missing P{stage}.")
+        for stage_dir in EXPECTED_STAGE_DIRS:
+            if stage_dir not in directory_text:
+                errors.append(f"Default artifact tree is missing {stage_dir}")
+        if not re.search(r"(?m)^\|\s*Finalize\s*\|", directory_text):
+            errors.append("Artifact path map is missing Finalize.")
+        artifact_rows = [
+            line
+            for line in directory_text.splitlines()
+            if re.match(r"^\|\s*(?:P[0-7]|Finalize)\s*\|", line)
+        ]
+        for row in artifact_rows:
+            if len(row.strip("|").split("|")) != 4:
+                errors.append(f"Artifact map row must have four columns: {row[:60]}")
+        if len(artifact_rows) != 9:
+            errors.append("Artifact map must contain P0-P7 and one Finalize row.")
+        for artifact_id in (
+            "PROJECT-INDEX",
+            "CHAT-REQUEST",
+            "P0-SPEC",
+            "P0-SOURCES",
+            "P1-ANALYSIS",
+            "P2-DECISIONS",
+            "P3-STORY",
+            "P4-OUTLINE",
+            "P4-CHAR-{CHAR_ID}",
+            "P5-UNIT-{UNIT_ID}",
+            "P5-SCENES-{UNIT_ID}",
+            "P6-SCRIPT-WHOLE",
+            "P6-SCRIPT-{UNIT_ID}",
+            "P7-REVIEW-{SCOPE}-{VERSION}",
+            "FINALIZE-TARGET",
+            "FINAL-CHECK",
+        ):
+            if artifact_id not in directory_text:
+                errors.append(f"Canonical artifact ID map is missing {artifact_id}.")
+
+    index_template = skill_root / "templates" / "项目索引.md"
+    if not index_template.is_file():
+        errors.append("Missing template: templates/项目索引.md")
+    else:
+        index_text = index_template.read_text(encoding="utf-8-sig")
+        for required_field in (
+            "产物 ID",
+            "权威路径/链接",
+            "适用范围",
+            "内容锚点/范围",
+            "版本",
+            "状态",
+            "上游依据/取代关系",
+            "实际读取范围",
+        ):
+            if required_field not in index_text:
+                errors.append(f"Project-index template is missing: {required_field}")
+        registry_header = next(
+            (line for line in index_text.splitlines() if line.startswith("| 产物 ID |")),
+            "",
+        )
+        if len(table_cells(registry_header)) != 9:
+            errors.append("Project-index registry must have nine locator columns.")
+        read_log_header = next(
+            (line for line in index_text.splitlines() if line.startswith("| 瞄点 |")),
+            "",
+        )
+        if len(table_cells(read_log_header)) != 7:
+            errors.append("Project-index read log must have seven columns.")
+
+    source_template = skill_root / "templates" / "素材来源清单.md"
+    if not source_template.is_file():
+        errors.append("Missing template: templates/素材来源清单.md")
+    else:
+        source_text = source_template.read_text(encoding="utf-8-sig")
+        for required_field in ("来源 ID", "权威路径/链接", "锚点", "已读范围", "未读范围"):
+            if required_field not in source_text:
+                errors.append(f"Source-register template is missing: {required_field}")
+        source_header = next(
+            (line for line in source_text.splitlines() if line.startswith("| 来源 ID |")),
+            "",
+        )
+        if len(table_cells(source_header)) != 10:
+            errors.append("Source-register table must have ten locator columns.")
+
+    input_reference = skill_root / "references" / "输入定位与读取.md"
+    if input_reference.is_file():
+        input_text = input_reference.read_text(encoding="utf-8-sig")
+        for required_section in ("四段定位", "每次文件化任务的解析顺序", "找不到或无法确认输入", "长任务读取记录"):
+            if f"## {required_section}" not in input_text:
+                errors.append(f"Input-location guide is missing section: {required_section}")
+
+    p6_file = skill_root / "references" / "P6-剧本创作.md"
+    if p6_file.is_file():
+        p6_text = p6_file.read_text(encoding="utf-8-sig")
+        for required_heading in (
+            "写作前：锁定本次范围",
+            "场景设计：从单元变化落实到现场",
+            "场面写作：把故事变成可感知的行动",
+            "篇幅、分集与制作约束",
+            "修订与连续性",
+        ):
+            if not re.search(rf"(?m)^###\s+{re.escape(required_heading)}\s*$", p6_text):
+                errors.append(f"P6 method is missing the {required_heading} section.")
+        if "templates/剧本正文.md" not in p6_text:
+            errors.append("P6产物契约 must identify the screenplay-body template.")
+
+    screenplay_template = skill_root / "templates" / "剧本正文.md"
+    if not screenplay_template.is_file():
+        errors.append("Missing template: templates/剧本正文.md")
+    else:
+        template_text = screenplay_template.read_text(encoding="utf-8-sig")
+        for required_content in ("## 人物", "## 剧本正文", "人物名", "对白"):
+            if required_content not in template_text:
+                errors.append(
+                    f"Screenplay-body template is missing required structure: {required_content}"
+                )
+
+    for stage in range(8):
+        if not re.search(rf"(?m)^\|\s*P{stage}\s*\|", skill_text):
+            errors.append(f"SKILL.md stage control table is missing P{stage}.")
+    if "交接/完成条件" not in skill_text or "默认产物路径" not in skill_text:
+        errors.append("SKILL.md control table must include handoff criteria and output paths.")
+    control_rows = [
+        line
+        for line in skill_text.splitlines()
+        if re.match(r"^\|\s*(?:P[0-7]|Finalize)\s*\|", line)
+    ]
+    for row in control_rows:
+        columns = table_cells(row)
+        if len(columns) != 7:
+            errors.append(f"SKILL.md control row must have seven columns: {row[:60]}")
+        elif not columns[5] or not columns[6]:
+            errors.append(f"SKILL.md control row is missing its output path: {row[:60]}")
+        elif columns[0] in CONTROL_INPUTS:
+            for input_id in CONTROL_INPUTS[columns[0]]:
+                if input_id not in columns[2]:
+                    errors.append(
+                        f"SKILL.md {columns[0]} input route is missing {input_id}."
+                    )
+    if len(control_rows) != 9:
+        errors.append("SKILL.md control table must contain P0-P7 and one Finalize row.")
+
+    if directory_text:
+        mapped_paths: dict[str, str] = {}
+        for row in directory_text.splitlines():
+            match = re.match(r"^\|\s*(P[0-7]|Finalize)\s*\|(.*)$", row)
+            if not match:
+                continue
+            columns = [column.strip() for column in match.group(2).rstrip("|").split("|")]
+            if len(columns) == 3:
+                mapped_paths[match.group(1)] = columns[1]
+
+        for row in control_rows:
+            columns = table_cells(row)
+            if len(columns) != 7:
+                continue
+            label = columns[0]
+            path_cell = columns[6].replace(chr(96), "")
+            expected_paths = re.findall(r"(?:P[0-7]|Finalize)-[^\s；;|]+", path_cell)
+            for expected_path in expected_paths:
+                if expected_path not in mapped_paths.get(label, ""):
+                    errors.append(
+                        f"SKILL.md output path for {label} is not listed in the artifact map: "
+                        f"{expected_path}"
+                    )
+
+    for markdown_file in skill_root.rglob("*.md"):
+        text = markdown_file.read_text(encoding="utf-8-sig")
+        relative_file = markdown_file.relative_to(skill_root).as_posix()
+
+        for match in MARKDOWN_LINK.finditer(text):
+            target = match.group("target")
+            if target.startswith(("https://", "http://", "mailto:", "#")):
+                continue
+            local_target = target.split("#", 1)[0]
+            if not local_target:
+                continue
+            if not (markdown_file.parent / local_target).resolve().exists():
+                errors.append(f"Broken Markdown link in {relative_file}: {target}")
+
+        for match in TEMPLATE_REFERENCE.finditer(text):
+            target = match.group("target")
+            if not (skill_root / target).is_file():
+                errors.append(f"Missing template reference in {relative_file}: {target}")
+
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "skill_root",
+        nargs="?",
+        type=Path,
+        default=Path(__file__).resolve().parents[1],
+        help="Skill directory (defaults to the parent directory of scripts/).",
+    )
+    args = parser.parse_args()
+    skill_root = args.skill_root.resolve()
+    errors = validate(skill_root)
+
+    if errors:
+        print("Skill validation failed:")
+        for error in errors:
+            print(f"- {error}")
+        return 1
+
+    print(f"Skill validation passed: {skill_root}")
+    print(
+        "Checked frontmatter fields, P0-P7 input contracts and control rows, "
+        "index/source locator schemas, artifact directories and path rows, "
+        "P6 method sections, required references, Markdown links, and templates."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
