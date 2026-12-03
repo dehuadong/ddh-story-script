@@ -27,9 +27,9 @@ description: 以平台短剧（如红果）创作为主的剧本创作技能，�
 | P2 | 创作定位与改编决策：决定写成什么、保留/改变什么 | P0-SPEC；P1-ANALYSIS；作者选择/CHAT-REQUEST | 定目标类型/受众/媒介/篇幅；记录保留、删减、合并、重排、新增和结局取舍及理由 | P2-DECISIONS | 重大方向和改编边界经作者确认或标为暂定；进入 P3 | `P2-创作定位与改编/改编决策表.md` | [`改编决策表.md`](templates/改编决策表.md) |
 | P3 | 故事构建：建立可持续推进的因果故事 | P0-SPEC；P1-ANALYSIS（原创按需）；P2-DECISIONS；CHAT-REQUEST | 长篇/复杂项目先定核心故事骨架和重大取舍；确认后再展开 | P3-STORY | 作者确认核心因果和结局方向后进入 P4 | `P3-故事构建/故事方案.md` | [`故事方案.md`](templates/故事方案.md) |
 | P4 | 总纲与宏观结构：把故事安排成完整作品结构 | 已确认 P3-STORY；P0-SPEC；相关 P4-CHAR-{CHAR_ID} | 细化完整因果、人物命运、关键揭示与回报；分集项目安排长线弧线 | P4-OUTLINE；必要时 P4-CHAR-{CHAR_ID} | 作者确认总纲后作为 P5/P6 稳定依据；已有总纲可选择体检 | `P4-故事总纲/故事总纲.md`；人物档案按需拆分 | [`故事总纲.md`](templates/故事总纲.md)；建独立人物档案时用 [`人物档案.md`](templates/人物档案.md) |
-| P5 | 分集/序列/场景规划：按最终作品形态规划可写单元 | APPROVED P4-OUTLINE；P0-SPEC；相关 P4-CHAR-{CHAR_ID}；按需 P1/P2 事件与来源锚点；相邻 P5-UNIT-{UNIT_ID} | 规划单集/独立单元戏剧运动或连续影片段落；明确事件主归属、压缩处理、结果与承接 | P5-UNIT-{UNIT_ID}；按需 P5-SCENES-{ID} | 完整故事单元优先于整齐时长；短剧允许 60–180 秒、默认约 90 秒；长片分批单元不误设集尾钩子 | `P5-单元规划/单元大纲/E001-单元大纲.md` 起按单元拆分 | [`单元大纲.md`](templates/单元大纲.md)；制作分场提纲时用 [`分场提纲.md`](templates/分场提纲.md) |
-| P6 | 剧本正文：把已规划的集/单元/连续段落写成可拍正文 | APPROVED P5-UNIT-{UNIT_ID}；相关 P4-OUTLINE/P4-CHAR-{CHAR_ID}；必要的前一 P6-SCRIPT-{UNIT_ID}；P0-SPEC/格式 | 按场景目标、阻力、转折、退出条件和后果写动作、对白与反应；按作品类型控制篇幅、单元边界和拼接连续性 | P6-SCRIPT-{UNIT_ID} | 体例与单元功能符合 P0 规格；短剧默认每集 2–4 场且不超过 1200 字；进入 P7 | 单篇 `P6-剧本创作/剧本正文.md`；分集或制作单元 `P6-剧本创作/分集/E001-剧本.md` | [`剧本正文.md`](templates/剧本正文.md) |
-| P7 | 审稿与修订：诊断问题并在授权范围内修稿 | 明确版本的 P6-SCRIPT-{UNIT_ID}；对应 P5-UNIT-{UNIT_ID}；P4-OUTLINE/P0-SPEC；必要时 P1/P2 依据 | 核对委托与素材边界、因果、人物、单元推进、场景、对白、制作可行性和连续性 | P7-REVIEW-{SCOPE}-{VERSION}；授权后更新 P6-SCRIPT-{UNIT_ID} | 意见有文本定位与证据；重大上游问题回退对应阶段；按需进入 Finalize | `P7-审稿修订/<范围>-<稿本版本>-审查报告.md` | [`审查报告.md`](templates/审查报告.md) |
+| P5 | 分集/序列/场景规划：按最终作品形态规划可写单元 | APPROVED P4-OUTLINE；P0-SPEC；相关 P4-CHAR-{CHAR_ID}；按需 P1/P2 事件与来源锚点；相邻 P5-UNIT-{UNIT_ID} | 规划完整单元、事件归属和压缩处理；仅在跨单元事项需要追踪时维护叙事信息台账 | P5-UNIT-{UNIT_ID}；按需 P5-SCENES-{ID} / P5-NARRATIVE-LEDGER | 完整故事单元优先于整齐时长；短剧允许 60–180 秒、默认约 90 秒；不把钩子、悬念、伏笔、证据混为一类 | `P5-单元规划/单元大纲/E001-单元大纲.md`；需要时 `P5-单元规划/叙事信息台账.md` | [`单元大纲.md`](templates/单元大纲.md)；复杂时用 [`分场提纲.md`](templates/分场提纲.md)；跨单元事项持续追踪时用 [`叙事信息台账.md`](templates/叙事信息台账.md) |
+| P6 | 剧本正文：把已规划的集/单元/连续段落写成可拍正文 | APPROVED P5-UNIT-{UNIT_ID}；相关 P4-OUTLINE/P4-CHAR-{CHAR_ID}；必要的前一 P6-SCRIPT-{UNIT_ID}；已登记时读取 P5-NARRATIVE-LEDGER；P0-SPEC/正文格式规范 | 按目标、反制、换策、选择、代价和结果写成现场；正文实际埋点/推进/兑现时更新台账状态 | P6-SCRIPT-{UNIT_ID} | 体例符合剧本格式规范；短剧按 P0-SPEC 校验场数与字数；台账状态以实际正文为准 | 单篇 `P6-剧本创作/剧本正文.md`；分集或制作单元 `P6-剧本创作/分集/E001-剧本.md` | 先读 [`剧本格式规范.md`](references/剧本格式规范.md)；文件化起稿再读 [`剧本正文.md`](templates/剧本正文.md) |
+| P7 | 审稿与修订：诊断问题并在授权范围内修稿 | 明确版本的 P6-SCRIPT-{UNIT_ID}；对应 P5-UNIT-{UNIT_ID}；P4-OUTLINE/P0-SPEC；已登记时 P5-NARRATIVE-LEDGER；必要时 P1/P2 依据 | 核对素材边界、完整单元、事件/状态连续、叙事事项的实际埋点和兑现范围 | P7-REVIEW-{SCOPE}-{VERSION}；授权后更新 P6-SCRIPT-{UNIT_ID} 和当前台账状态 | 意见有文本定位与证据；未发生的兑现不标完成；重大上游问题回退对应阶段 | `P7-审稿修订/<范围>-<稿本版本>-审查报告.md` | [`审查报告.md`](templates/审查报告.md) |
 | Finalize | 跨阶段定稿与归档：记录明确范围、版本和批准状态 | FINALIZE-TARGET；对应规格/大纲；P7-REVIEW（有审稿时）；作者批准记录 | 核对指定产物及权威版本；更新状态与归档关系 | FINAL-CHECK（用户要求定稿时） | 指定范围已核对；批准状态和仍接受的问题如实记录 | `Finalize-定稿归档/定稿检查单.md` | [`定稿检查单.md`](templates/定稿检查单.md)（用户要求定稿时） |
 
 ## 横向职责层级
@@ -53,7 +53,7 @@ description: 以平台短剧（如红果）创作为主的剧本创作技能，�
 - **创作中**：若必须改变已确认的主线、结局、人物关系或素材边界，暂停并询问；其他写作选择按已确认方向完成，必要时标出假设。
 - **审稿与定稿**：P7 默认只审不改；修改需有明确授权。只有用户明确要求定稿时，才执行 Finalize。
 
-文件化项目必须用机械校验器执行文档闸门。在技能目录运行 `python scripts/validate_project.py --root <项目根目录> --stage P0 --phase output`，先校验 P0 建立的索引和规格。P1–P7 开工前用 `--phase entry`，阶段产物完成后用 `--phase output`，交接前用 `--phase handoff`；分集/单元任务加 `--unit E001` 限定本次范围。`handoff` 同时检查输入、产物结构和需要作者确认的 `APPROVED` 状态；Finalize 还要求定稿产物为 `FINAL`。短剧项目的 P6 输出还机械检查每集场数和正文上限，读取 P0-SPEC 中覆盖值。校验失败不得交接，修正后重跑。脚本检查路径、必需字段、编号/引用、登记状态及短剧场数字数，不判断故事质量；内容审读仍由 P7 负责。一次性对话任务不强制建索引。
+文件化项目必须用机械校验器执行文档闸门。**每阶段的具体命令已写在对应阶段方法页“阶段验证命令”一节；模型必须在进入阶段、完成产物、交接三个时点按该页逐条运行，不得只依据本总控说明自称通过。**在技能目录运行 P0 的 output 命令，先校验 P0 建立的索引和规格。P1–P7 开工前运行 `--phase entry`，阶段产物完成后运行 `--phase output`，交接前运行 `--phase handoff`；分集/单元任务依阶段命令加 `--unit E001` 限定本次范围。`handoff` 同时检查输入、产物结构和需要作者确认的 `APPROVED` 状态；Finalize 还要求定稿产物为 `FINAL`。短剧项目的 P6 输出还机械检查每集场数和正文上限，读取 P0-SPEC 中覆盖值。校验失败不得交接，修正后重跑。脚本检查路径、必需字段、编号/引用、登记状态及短剧场数字数，不判断故事质量；内容审读仍由 P7 负责。一次性对话任务不强制建索引。
 
 阶段输入或产物缺失、版本不明时，先定位或说明受影响范围；轻量任务不强制建立项目索引。项目索引记录产物状态和作者决定，不另设闸门状态枚举。
 
@@ -88,10 +88,9 @@ description: 以平台短剧（如红果）创作为主的剧本创作技能，�
 - P3： [references/P3-故事构建.md](references/P3-故事构建.md)
 - P4： [references/P4-故事总纲.md](references/P4-故事总纲.md)
 - P5： [references/P5-单元规划.md](references/P5-单元规划.md)
-- P6： [references/P6-剧本创作.md](references/P6-剧本创作.md)；格式见 [references/剧本格式规范.md](references/剧本格式规范.md)
+- P6： [references/P6-剧本创作.md](references/P6-剧本创作.md)；剧本格式遵循 [references/剧本格式规范.md](references/剧本格式规范.md)，正文骨架见 [templates/剧本正文.md](templates/剧本正文.md)
 - 项目目录与每阶段路径： [references/产物目录结构.md](references/产物目录结构.md)
 - P7： [references/P7-审稿修订.md](references/P7-审稿修订.md)
 - 定稿归档：用户要求将某范围标为定稿时，读取 [references/Finalize-定稿归档.md](references/Finalize-定稿归档.md)。Finalize 是跨阶段产物动作，不是 P8。
-- 格式选择：正文格式取决于目标行业/媒介或用户指定，读取 [references/剧本格式规范.md](references/剧本格式规范.md)。
 - 产物模板：按总控表和阶段方法中列出的模板，在创建对应文件化产物前先读取；只有一次性对话交付、用户另定格式或沿用已有项目格式时，才不套用默认模板。模板是项目文件结构，不是模型提示词。
 - 短剧或其他分集作品：按 P6 的“分集作品”方法执行；短剧方法已并入 P6，不另读独立文件，不区分画幅，也不替代 P0–P7 的职责。

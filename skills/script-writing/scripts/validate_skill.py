@@ -43,8 +43,8 @@ INPUT_CONTRACTS = {
     "P3-故事构建.md": ("P0-SPEC", "P2-DECISIONS", "CHAT-REQUEST"),
     "P4-故事总纲.md": ("P3-STORY", "P0-SPEC", "P4-OUTLINE"),
     "P5-单元规划.md": ("P4-OUTLINE", "P0-SPEC", "P5-UNIT-{UNIT_ID}"),
-    "P6-剧本创作.md": ("P5-UNIT-{UNIT_ID}", "P0-SPEC", "P4-OUTLINE", "P6-SCRIPT-{UNIT_ID}"),
-    "P7-审稿修订.md": ("P6-SCRIPT-{UNIT_ID}", "P5-UNIT-{UNIT_ID}", "P0-SPEC"),
+    "P6-剧本创作.md": ("P5-UNIT-{UNIT_ID}", "P0-SPEC", "P4-OUTLINE", "P6-SCRIPT-{UNIT_ID}", "P5-NARRATIVE-LEDGER"),
+    "P7-审稿修订.md": ("P6-SCRIPT-{UNIT_ID}", "P5-UNIT-{UNIT_ID}", "P0-SPEC", "P5-NARRATIVE-LEDGER"),
 }
 OUTPUT_CONTRACTS = {
     "P0-立项与素材.md": ("P0-SPEC", "PROJECT-INDEX", "P0-SOURCES"),
@@ -52,7 +52,7 @@ OUTPUT_CONTRACTS = {
     "P2-创作定位与改编.md": ("P2-DECISIONS",),
     "P3-故事构建.md": ("P3-STORY",),
     "P4-故事总纲.md": ("P4-OUTLINE", "P4-CHAR-{CHAR_ID}"),
-    "P5-单元规划.md": ("P5-UNIT-{UNIT_ID}", "P5-SCENES-{UNIT_ID}"),
+    "P5-单元规划.md": ("P5-UNIT-{UNIT_ID}", "P5-SCENES-{UNIT_ID}", "P5-NARRATIVE-LEDGER"),
     "P6-剧本创作.md": ("P6-SCRIPT-WHOLE", "P6-SCRIPT-{UNIT_ID}"),
     "P7-审稿修订.md": ("P7-REVIEW-{SCOPE}-{VERSION}",),
 }
@@ -63,8 +63,8 @@ CONTROL_INPUTS = {
     "P3": ("P0-SPEC", "P2-DECISIONS", "CHAT-REQUEST"),
     "P4": ("P3-STORY", "P0-SPEC"),
     "P5": ("P4-OUTLINE", "P0-SPEC", "P5-UNIT-{UNIT_ID}"),
-    "P6": ("P5-UNIT-{UNIT_ID}", "P4-OUTLINE", "P6-SCRIPT-{UNIT_ID}", "P0-SPEC"),
-    "P7": ("P6-SCRIPT-{UNIT_ID}", "P5-UNIT-{UNIT_ID}", "P0-SPEC"),
+    "P6": ("P5-UNIT-{UNIT_ID}", "P4-OUTLINE", "P6-SCRIPT-{UNIT_ID}", "P0-SPEC", "P5-NARRATIVE-LEDGER"),
+    "P7": ("P6-SCRIPT-{UNIT_ID}", "P5-UNIT-{UNIT_ID}", "P0-SPEC", "P5-NARRATIVE-LEDGER"),
     "Finalize": ("FINALIZE-TARGET",),
 }
 PHASE_TEMPLATES = {
@@ -73,7 +73,7 @@ PHASE_TEMPLATES = {
     "P2": ("改编决策表.md",),
     "P3": ("故事方案.md",),
     "P4": ("故事总纲.md", "人物档案.md"),
-    "P5": ("单元大纲.md", "分场提纲.md"),
+    "P5": ("单元大纲.md", "分场提纲.md", "叙事信息台账.md"),
     "P6": ("剧本正文.md",),
     "P7": ("审查报告.md",),
     "Finalize": ("定稿检查单.md",),
@@ -138,10 +138,25 @@ def validate(skill_root: Path) -> list[str]:
         for output_id in OUTPUT_CONTRACTS.get(stage_file, ()):
             if output_id not in stage_text:
                 errors.append(f"{stage_file} artifact contract is missing {output_id}.")
+        stage_code = stage_file.split("-", 1)[0]
+        if not re.search(r"(?m)^##\s+阶段验证命令（文件化项目必须执行）\s*$", stage_text):
+            errors.append(f"{stage_file} is missing its mandatory project-validation command section.")
+        for phase in (("output", "handoff") if stage_code == "P0" else ("entry", "output", "handoff")):
+            if f"--stage {stage_code} --phase {phase}" not in stage_text:
+                errors.append(f"{stage_file} is missing the {stage_code}/{phase} project-validation command.")
 
     for reference in REQUIRED_REFERENCES:
         if not (skill_root / "references" / reference).is_file():
             errors.append(f"Missing required reference: references/{reference}")
+
+    finalize_method = skill_root / "references" / "Finalize-定稿归档.md"
+    if finalize_method.is_file():
+        finalize_text = finalize_method.read_text(encoding="utf-8-sig")
+        if not re.search(r"(?m)^##\s+定稿验证命令（文件化项目必须执行）\s*$", finalize_text):
+            errors.append("Finalize method is missing its mandatory project-validation command section.")
+        for phase in ("output", "handoff"):
+            if f"--stage Finalize --phase {phase}" not in finalize_text:
+                errors.append(f"Finalize method is missing the Finalize/{phase} project-validation command.")
 
     directory_map = skill_root / "references" / "产物目录结构.md"
     directory_text = ""
@@ -177,6 +192,7 @@ def validate(skill_root: Path) -> list[str]:
             "P4-CHAR-{CHAR_ID}",
             "P5-UNIT-{UNIT_ID}",
             "P5-SCENES-{UNIT_ID}",
+            "P5-NARRATIVE-LEDGER",
             "P6-SCRIPT-WHOLE",
             "P6-SCRIPT-{UNIT_ID}",
             "P7-REVIEW-{SCOPE}-{VERSION}",
@@ -259,7 +275,9 @@ def validate(skill_root: Path) -> list[str]:
         if "templates/剧本正文.md" not in p6_text:
             errors.append("P6产物契约 must identify the screenplay-body template.")
         if "[剧本格式规范](剧本格式规范.md)" not in p6_text:
-            errors.append("P6 method must link directly to references/剧本格式规范.md.")
+            errors.append("P6 method must link to references/剧本格式规范.md.")
+        if "[剧本正文骨架](../templates/剧本正文.md)" not in p6_text:
+            errors.append("P6 method must link separately to templates/剧本正文.md.")
         for required_rule in ("2–4 场", "1200 字", "60–180 秒", "默认约 90 秒", "完整故事单元优先", "人物选择和情绪兑现", "最终影片的连续段落", "退出条件"):
             if required_rule not in p6_text:
                 errors.append(f"P6 method is missing the short-drama/unit rule: {required_rule}.")
@@ -272,11 +290,20 @@ def validate(skill_root: Path) -> list[str]:
         errors.append("Missing template: templates/剧本正文.md")
     else:
         template_text = screenplay_template.read_text(encoding="utf-8-sig")
-        for required_content in ("## 人物", "## 剧本正文", "人物名", "对白"):
+        for required_content in ("## EP01", "EP01-SC001", "人物：", "△", "人物名", "对白"):
             if required_content not in template_text:
                 errors.append(
                     f"Screenplay-body template is missing required structure: {required_content}"
                 )
+        if "## 格式规范" in template_text or "## 本技能主要作品形态" in template_text or "## 剧本正文" in template_text:
+            errors.append("Screenplay-body template must contain only the delivery skeleton, not a duplicate format specification.")
+
+    format_reference = skill_root / "references" / "剧本格式规范.md"
+    if format_reference.is_file():
+        format_text = format_reference.read_text(encoding="utf-8-sig")
+        for required_heading in ("## 正文层级", "## 人物表", "## 动作、环境与对白排版", "## 特殊声音与文字", "## 瞄点标记与场景引用", "## 统一格式示例", "## 格式校验"):
+            if required_heading not in format_text:
+                errors.append(f"Screenplay-format reference is missing: {required_heading}")
 
     character_template = skill_root / "templates" / "人物档案.md"
     if character_template.is_file() and "人物档案 ID（P4-CHAR-{CHAR_ID}" not in character_template.read_text(encoding="utf-8-sig"):

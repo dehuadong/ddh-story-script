@@ -44,6 +44,14 @@ OUTPUTS = {
     "P7": ("P7-REVIEW-*",),
     "Finalize": ("FINAL-CHECK",),
 }
+OPTIONAL_OUTPUTS = {
+    "P5": ("P5-NARRATIVE-LEDGER",),
+}
+OPTIONAL_INPUTS = {
+    "P6": ("P5-NARRATIVE-LEDGER",),
+    "P7": ("P5-NARRATIVE-LEDGER",),
+    "Finalize": ("P5-NARRATIVE-LEDGER",),
+}
 HEADINGS = {
     "P1": ("核心故事/创作种子", "人物与关系", "事件与因果", "信息分层"),
     "P2": ("必须保留", "允许调整", "禁止改变", "待作者确认"),
@@ -172,7 +180,8 @@ def check_document(root: Path, stage: str, artifact: Artifact, path: Path,
     context = f"{artifact.artifact_id} ({path})"
     if not text.strip():
         errors.append(f"{context} 是空文件。")
-    for heading in HEADINGS.get(stage, ()):
+    is_narrative_ledger = artifact.artifact_id == "P5-NARRATIVE-LEDGER"
+    for heading in (() if is_narrative_ledger else HEADINGS.get(stage, ())):
         if not re.search(rf"(?m)^##\s+{re.escape(heading)}\s*$", text):
             errors.append(f"{context} 缺少必需章节：## {heading}")
     if stage in {"P4", "P5"}:
@@ -184,11 +193,14 @@ def check_document(root: Path, stage: str, artifact: Artifact, path: Path,
     if stage == "P0":
         required_fields(text, ("项目名/暂定名", "稿型", "原创/改编/续写/修订", "语言与格式", "交付范围"), context, errors)
     elif stage == "P6":
+        check_screenplay_format(text, context, errors)
         spec = registry.get("P0-SPEC")
         spec_path = resolve_artifact(root, spec) if spec else None
         spec_text = spec_path.read_text(encoding="utf-8-sig") if spec_path and spec_path.is_file() else ""
         if re.search(r"(?m)^\s*-\s*稿型\s*[：:].*(?:短剧|红果)", spec_text):
             check_short_drama_script(text, spec_text, context, errors)
+    elif is_narrative_ledger:
+        check_narrative_ledger(text, context, errors)
     elif stage == "P5":
         required_fields(text, (
             "稳定单元 ID",
@@ -233,6 +245,62 @@ def check_character_document(root: Path, artifact: Artifact | None, artifact_id:
         errors.append(f"{artifact_id} 人物档案编号缺失或与索引 ID 不一致：{path}")
 
 
+def check_narrative_ledger(text: str, context: str, errors: list[str]) -> None:
+    required_headers = (
+        "编号", "类型", "事项/等待问题", "计划埋点/首次出现", "实际首次文本位置",
+        "当前进展/知情边界", "计划兑现位置/条件", "实际推进/回收文本位置及范围", "关联项", "状态",
+    )
+    header_line = next((line for line in text.splitlines() if line.startswith("| 编号 |")), "")
+    header = cells(header_line) if header_line else []
+    for field in required_headers:
+        if field not in header:
+            errors.append(f"{context} 台账表缺少列：{field}")
+    if not header:
+        return
+
+    type_prefix = {"N": "N", "H": "H", "FB": "FB", "P": "P", "O": "O"}
+    valid_statuses = {"PLANNED", "SEEDED", "ACTIVE", "PARTIAL", "PAID_OFF", "DEFERRED", "OPEN", "DROPPED"}
+    id_column, type_column, item_column, status_column = 0, 1, 2, 9
+    known_ids: set[str] = set()
+    rows: list[list[str]] = []
+    in_table = False
+    for line in text.splitlines():
+        if line == header_line:
+            in_table = True
+            continue
+        if in_table and not line.startswith("|"):
+            break
+        if in_table:
+            row = cells(line)
+            if row and all(re.fullmatch(r":?-{3,}:?", cell.replace(" ", "")) for cell in row):
+                continue
+            if len(row) != len(header):
+                errors.append(f"{context} 台账表列数不匹配：{line}")
+                continue
+            if row[id_column] in {"", "N001"} and row[item_column] == "":
+                continue
+            rows.append(row)
+            item_id = row[id_column].strip("` ")
+            item_type = row[type_column].strip().upper()
+            if item_type not in type_prefix:
+                errors.append(f"{context} 台账事项类型无效：{item_id} / {item_type}")
+            elif not re.fullmatch(rf"{type_prefix[item_type]}\d+", item_id):
+                errors.append(f"{context} 台账编号与类型不匹配：{item_id} / {item_type}")
+            elif item_id in known_ids:
+                errors.append(f"{context} 台账编号重复：{item_id}")
+            else:
+                known_ids.add(item_id)
+            if not row[item_column].strip():
+                errors.append(f"{context} 台账事项缺少内容：{item_id or '无编号'}")
+            if row[status_column].strip().upper() not in valid_statuses:
+                errors.append(f"{context} 台账状态无效：{item_id} / {row[status_column]}")
+
+    for row in rows:
+        for linked_id in re.findall(r"\b(?:N|H|FB|P|O)\d+\b", row[8]):
+            if linked_id not in known_ids:
+                errors.append(f"{context} {row[0]} 引用了不存在的叙事事项 ID：{linked_id}")
+
+
 def check_short_drama_script(text: str, spec_text: str, context: str, errors: list[str]) -> None:
     scene_range = re.search(r"(?m)^\s*-\s*短剧单集场数（默认 2–4；覆盖时填写范围，如 3–5）\s*[：:]\s*(.*?)\s*$", spec_text)
     min_scenes, max_scenes = 2, 4
@@ -251,11 +319,9 @@ def check_short_drama_script(text: str, spec_text: str, context: str, errors: li
     body_match = re.search(r"(?m)^##\s*剧本正文\s*$", text)
     body = text[body_match.end():] if body_match else text
     body = re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL)
-    # Accept the skill template plus common Markdown screenplay dialects:
-    # ### 第 1 集, # 第01集：标题, and # EP001 【标题】.
+    # Episode/unit headings follow the screenplay format reference: ## EP01 <title>.
     episode_pattern = re.compile(
-        r"(?im)^\s*#{1,6}\s*(?:(?:第\s*\d+\s*集)|(?:EP\s*\d+)|(?:E\s*\d+))"
-        r"(?=$|\s|[：:【\[]).*?$"
+        r"(?im)^\s*##\s*(?:EP\d{2}|U\d{3})\s+.+$"
     )
     episode_headers = list(episode_pattern.finditer(body))
     if episode_headers:
@@ -267,22 +333,78 @@ def check_short_drama_script(text: str, spec_text: str, context: str, errors: li
         episodes = [(context, body)]
 
     for title, episode_body in episodes:
-        # Count explicit scene IDs used by the supplied format references:
-        # 1-1, EP001-SC003 / EP001-S003, or 第1场. Do not mistake arbitrary
-        # Markdown subheadings or template placeholders for scenes.
+        # Standard scene headers are plain lines, not Markdown headings:
+        # EP01-SC001 <location> <time> <INT/EXT> / U001-SC001 ...
         scene_pattern = re.compile(
-            r"(?im)^\s*#{1,6}\s+(?:(?:EP\s*\d+\s*[-_]\s*S(?:C)?\s*\d+)"
-            r"|(?:\d+\s*[-－]\s*\d+)"
-            r"|(?:第\s*\d+\s*场))(?=$|\s|[：:【\[]).*?$"
+            r"(?im)^\s*(?P<id>(?:EP\d{2}|U\d{3})-SC\d{3})"
+            r"\s+(?P<location>.+?)\s+(?P<time>\S+)\s+(?P<extent>内|外)\s*$"
         )
-        scene_count = len(scene_pattern.findall(episode_body))
+        scene_headers = list(scene_pattern.finditer(episode_body))
+        scene_count = len(scene_headers)
         episode_name = title.strip() or context
         if not min_scenes <= scene_count <= max_scenes:
             errors.append(f"{context} {episode_name} 场次数为 {scene_count}，规格要求每集 {min_scenes}–{max_scenes} 场。")
+        for scene in scene_headers:
+            after_header = episode_body[scene.end():].lstrip("\r\n")
+            next_line = after_header.splitlines()[0].strip() if after_header.splitlines() else ""
+            if not next_line.startswith("人物："):
+                errors.append(f"{context} 场景 {scene.group('id')} 场景头后必须紧接人物表：人物：…")
+            if not scene.group("location").strip() or not scene.group("time").strip():
+                errors.append(f"{context} 场景 {scene.group('id')} 地点或时间字段为空。")
         visible = re.sub(r"(?m)^#{1,6}\s*", "", episode_body)
         char_count = len(re.sub(r"\s+", "", visible))
         if char_count > char_limit:
             errors.append(f"{context} {episode_name} 正文计 {char_count} 字，超过规格上限 {char_limit} 字。")
+
+
+def check_screenplay_format(text: str, context: str, errors: list[str]) -> None:
+    """Validate the shared screenplay layout for every P6 format branch."""
+    body_match = re.search(r"(?m)^##\s*剧本正文\s*$", text)
+    body = text[body_match.end():] if body_match else text
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL)
+    scene_pattern = re.compile(
+        r"(?m)^(?P<id>(?:EP\d{2}|U\d{3})-SC\d{3})"
+        r"\s+(?P<location>.+?)\s+(?P<time>\S+)\s+(?P<extent>内|外)\s*$"
+    )
+    scene_headers = list(scene_pattern.finditer(body))
+    if not scene_headers:
+        errors.append(f"{context} 缺少符合规范的场景头：EP01-SC001 <地点> <时间> <内/外>。")
+    seen_ids: set[str] = set()
+    for scene in scene_headers:
+        scene_id = scene.group("id")
+        if scene_id in seen_ids:
+            errors.append(f"{context} 场景编号重复：{scene_id}")
+        seen_ids.add(scene_id)
+        heading = re.search(r"(?m)^##\s*((?:EP\d{2})|(?:U\d{3}))\s+.+$", body[:scene.start()])
+        if heading and not scene_id.startswith(heading.group(1) + "-"):
+            errors.append(f"{context} 场景编号 {scene_id} 与所属单元 {heading.group(1)} 不一致。")
+        after_header = body[scene.end():].lstrip("\r\n")
+        next_line = after_header.splitlines()[0].strip() if after_header.splitlines() else ""
+        if not next_line.startswith("人物："):
+            errors.append(f"{context} 场景 {scene_id} 场景头后必须紧接人物表：人物：…")
+    check_scene_layout(body, scene_pattern, context, errors)
+
+
+def check_scene_layout(body: str, scene_pattern: re.Pattern[str], context: str,
+                       errors: list[str]) -> None:
+    """Check the canonical plain-text scene, cast, action and dialogue layout."""
+    dialogue_pattern = re.compile(r"^[^：:\r\n]{1,40}[：:](?:（[^）]*）)?\s*\S.*$", re.S)
+    special_pattern = re.compile(r"^(?:字幕|屏幕文字|信上写着|画外音|音效|音乐)：\s*\S.*$", re.S)
+    content_body = scene_pattern.sub("", body)
+    content_body = re.sub(r"(?m)^人物：.*$", "", content_body)
+    for paragraph in re.split(r"\n\s*\n", content_body):
+        content = paragraph.strip()
+        if not content:
+            continue
+        if re.match(r"^#{1,6}\s+", content) or scene_pattern.fullmatch(content):
+            continue
+        if content.startswith("人物："):
+            continue
+        if content.startswith("△"):
+            continue
+        if dialogue_pattern.fullmatch(content) or special_pattern.fullmatch(content):
+            continue
+        errors.append(f"{context} 有不符合格式的段落（动作须以 △ 起行；对白须写为‘人物名：对白’）：{content[:40]}")
 
 
 def validate(root: Path, stage: str, phase: str, index_name: str, unit: str | None) -> list[str]:
@@ -302,6 +424,9 @@ def validate(root: Path, stage: str, phase: str, index_name: str, unit: str | No
                 errors.append(f"进入 {stage} 缺少必需输入登记：{pattern}")
                 continue
             check_files(root, matches, f"进入 {stage}", errors)
+        for pattern in OPTIONAL_INPUTS.get(stage, ()):
+            if pattern in registry:
+                check_files(root, [registry[pattern]], f"进入 {stage}", errors)
         for pattern in APPROVED_INPUTS.get(stage, ()):
             matches = row_matches(registry, pattern, unit)
             if not matches:
@@ -321,6 +446,9 @@ def validate(root: Path, stage: str, phase: str, index_name: str, unit: str | No
         outputs: list[Artifact] = []
         for pattern in OUTPUTS[stage]:
             outputs.extend(row_matches(registry, pattern, unit))
+        for artifact_id in OPTIONAL_OUTPUTS.get(stage, ()):
+            if artifact_id in registry:
+                outputs.append(registry[artifact_id])
         if stage == "P0" and "P0-SOURCES" in registry:
             source_artifact = registry["P0-SOURCES"]
             source_path = resolve_artifact(root, source_artifact)

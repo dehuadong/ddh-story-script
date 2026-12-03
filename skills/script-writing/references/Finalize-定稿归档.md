@@ -18,3 +18,14 @@ Finalize 是跨阶段产物的生命周期动作，可以针对单个场景、�
 ## 产物与完成
 
 用户要求定稿并创建文件化记录时，必须先读取 `templates/定稿检查单.md`，据此建立 FINAL-CHECK 并记录范围、版本、检查结果和未关闭事项。完成条件是指定范围已核对、版本关系清楚、作者批准状态如实记录；Finalize 不要求重新生成所有阶段文件。
+
+## 定稿验证命令（文件化项目必须执行）
+
+从技能目录运行；将 `<PROJECT_ROOT>` 替换为项目根目录绝对路径。建立 FINAL-CHECK 后先核验产物结构；确认作者已批准、索引状态更新后再核验最终交接：
+
+```bash
+python scripts/validate_project.py --root "<PROJECT_ROOT>" --stage Finalize --phase output
+python scripts/validate_project.py --root "<PROJECT_ROOT>" --stage Finalize --phase handoff
+```
+
+未实际运行或未通过 handoff，不得报告定稿验证通过。验证器不替作者批准，也不负责将产物状态自动改为 FINAL。
