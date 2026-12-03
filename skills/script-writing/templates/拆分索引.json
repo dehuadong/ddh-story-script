@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "source_id": "SRC-001",
+  "source_path": "D:/source/原始合订本.docx",
+  "source_version": "用户提供版本/日期",
+  "source_range": "全书 4 卷；本项目当前可用第 1 卷第 1–50 章",
+  "anchor": "目录标题、卷章标题或可复现页码",
+  "segments": [
+    {
+      "segment_id": "SRC-001-PART-001",
+      "path": "拆分文本/第1卷-段01.md",
+      "source_range": "第 1 卷第 1–10 章",
+      "anchor": "第 1 章标题至第 10 章末",
+      "read_status": "UNREAD"
+    }
+  ]
+}

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -14,6 +15,11 @@ if hasattr(sys.stdout, "reconfigure"):
 
 
 STAGES = ("P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "Finalize")
+REGISTRY_SCHEMA_VERSION = "1.0"
+REGISTRY_REQUIRED_FIELDS = ("schema_version", "project_id", "axes", "artifacts")
+REGISTRY_AXIS_FIELDS = ("L1_source_type", "L2_story_boundary", "L3_medium_spec", "L4_episode_relation", "L5_delivery_scope")
+REGISTRY_ARTIFACT_FIELDS = ("artifact_id", "title", "stage", "path", "scope", "anchors", "version", "status", "upstream")
+REGISTRY_STATUSES = {"ACTIVE", "DRAFT", "REVIEW", "APPROVED", "FINAL", "SUPERSEDED", "PENDING"}
 INPUTS = {
     "P0": (),
     "P1": ("P0-SPEC",),
@@ -45,6 +51,7 @@ OUTPUTS = {
     "Finalize": ("FINAL-CHECK",),
 }
 OPTIONAL_OUTPUTS = {
+    "P0": ("P0-CONCEPT", "P0-SOURCE-COPY-*"),
     "P5": ("P5-NARRATIVE-LEDGER",),
 }
 OPTIONAL_INPUTS = {
@@ -73,14 +80,121 @@ class Artifact:
     status_text: str
 
 
+STRUCTURED_RECORD_CONTRACTS = {
+    "P1-SOURCE-LEDGER": ("sourceRange", "SOURCE_RANGE", ("record_id", "source_id", "source_version", "range", "anchor", "read_status", "fact_status", "entity_ids")),
+    "P2-ADAPT-LEDGER": ("adaptation", "ADAPT_DECISION", ("record_id", "source_refs", "action", "dramatic_function", "affected_entity_ids", "affected_events", "risks", "author_status")),
+    "P4-STATE-LEDGER": ("storyState", "STORY_STATE", ("record_id", "entity_type", "scope", "entry_state", "exit_state", "related_ids", "source_anchors", "version")),
+    "P5-UNIT-LEDGER": ("unit", "UNIT", ("record_id", "outline_artifact", "event_ids", "entry_state", "exit_state", "local_result", "narrative_item_ids", "duration_seconds", "body_characters", "author_status")),
+    "P7-FINDINGS": ("finding", "REVIEW_FINDING", ("issue_id", "severity", "category", "script_artifact_id", "version", "location", "evidence", "related_entity_ids", "recommendation", "author_decision", "repair_status")),
+}
+STRUCTURED_ENUMS = {
+    "read_status": {"UNREAD", "PARTIAL", "READ", "BLOCKED"},
+    "fact_status": {"FACT", "INFERENCE", "ASSUMPTION", "USER_OVERRIDE", "OPEN_ITEM"},
+    "action": {"MUST_KEEP", "COMPRESS", "MERGE", "VISUALIZE", "REORDER_CANDIDATE", "DEFER", "FORBIDDEN_CHANGE", "ADD"},
+    "author_status": {"PENDING", "APPROVED", "REJECTED", "ASSUMED"},
+    "entity_type": {"RULE", "EVT", "ARC", "INFO", "CHAR"},
+    "severity": {"BLOCKER", "MAJOR", "MINOR", "NOTE"},
+    "author_decision": {"PENDING", "ACCEPTED", "DECLINED", "DEFERRED"},
+    "repair_status": {"OPEN", "IN_PROGRESS", "FIXED", "WONT_FIX", "RECHECKED"},
+}
+STRUCTURED_STRING_FIELDS = {
+    "SOURCE_RANGE": ("record_id", "source_id", "source_version", "range", "anchor"),
+    "ADAPT_DECISION": ("record_id", "dramatic_function"),
+    "STORY_STATE": ("record_id", "entity_type", "scope", "entry_state", "exit_state", "version"),
+    "UNIT": ("record_id", "outline_artifact", "entry_state", "exit_state", "local_result", "author_status"),
+    "REVIEW_FINDING": ("issue_id", "severity", "category", "script_artifact_id", "version", "location", "evidence", "recommendation", "author_decision", "repair_status"),
+}
+STRUCTURED_ARRAY_FIELDS = (
+    "entity_ids", "source_refs", "affected_entity_ids", "affected_events", "risks",
+    "related_ids", "source_anchors", "event_ids", "narrative_item_ids", "related_entity_ids",
+)
+STRUCTURED_ID_FIELDS = {
+    "SOURCE_RANGE": ("source_id", r"SRC-.+"),
+    "ADAPT_DECISION": ("record_id", r"ADP-\d{4}"),
+    "STORY_STATE": ("record_id", r"(?:(?:RULE|EVT|ARC|INFO)-\d{4}|CHAR-.+)"),
+    "UNIT": ("record_id", r"(?:E|U)\d{3,}"),
+    "REVIEW_FINDING": ("issue_id", r"P7-F\d{3,}"),
+}
+
+
 def cells(line: str) -> list[str]:
     return [part.strip() for part in line.strip().strip("|").split("|")]
 
 
-def read_registry(index_path: Path) -> tuple[dict[str, Artifact], list[str]]:
+def read_registry(index_path: Path, registry_path: Path | None = None) -> tuple[dict[str, Artifact], list[str]]:
     errors: list[str] = []
     if not index_path.is_file():
         return {}, [f"找不到项目索引：{index_path}"]
+    json_path = registry_path or index_path.with_suffix(".json")
+    if json_path.is_file():
+        index_lines = index_path.read_text(encoding="utf-8-sig").splitlines()
+        if any(line.startswith("| 产物 ID |") for line in index_lines):
+            errors.append("项目索引同时含 Markdown 产物表和 JSON 注册表；删除 Markdown 副本，只保留 JSON 权威字段。")
+        try:
+            data = json.loads(json_path.read_text(encoding="utf-8-sig"))
+        except (OSError, json.JSONDecodeError) as exc:
+            return {}, [f"项目产物注册表 JSON 无法读取：{json_path}（{exc}）"]
+        if not isinstance(data, dict):
+            return {}, ["项目产物注册表根节点必须是 JSON 对象。"]
+        unknown_root = set(data) - set(REGISTRY_REQUIRED_FIELDS)
+        if unknown_root:
+            errors.append(f"项目产物注册表含 schema 未定义字段：{', '.join(sorted(unknown_root))}")
+        if data.get("schema_version") != REGISTRY_SCHEMA_VERSION:
+            errors.append(f"项目产物注册表 schema_version 必须为 {REGISTRY_SCHEMA_VERSION}：{data.get('schema_version')!r}")
+        if not isinstance(data.get("project_id"), str) or not data["project_id"].strip():
+            errors.append("项目产物注册表缺少非空 project_id。")
+        axes = data.get("axes")
+        if not isinstance(axes, dict):
+            errors.append("项目产物注册表 axes 必须为对象。")
+        else:
+            unknown_axes = set(axes) - set(REGISTRY_AXIS_FIELDS)
+            if unknown_axes:
+                errors.append(f"axes 含未定义字段：{', '.join(sorted(unknown_axes))}")
+            for axis in REGISTRY_AXIS_FIELDS:
+                if not isinstance(axes.get(axis), str) or not axes[axis].strip():
+                    errors.append(f"项目产物注册表缺少 {axis} 字符串值。")
+        records = data.get("artifacts")
+        if not isinstance(records, list):
+            return {}, errors + ["项目产物注册表 artifacts 必须为数组。"]
+        registry: dict[str, Artifact] = {}
+        required = REGISTRY_ARTIFACT_FIELDS
+        valid_stages = set(STAGES)
+        valid_statuses = REGISTRY_STATUSES
+        for index, row in enumerate(records):
+            context = f"artifacts[{index}]"
+            if not isinstance(row, dict):
+                errors.append(f"{context} 必须为对象。")
+                continue
+            missing = [key for key in required if key not in row]
+            if missing:
+                errors.append(f"{context} 缺少字段：{', '.join(missing)}")
+                continue
+            unknown_fields = set(row) - set(required) - {"replaces"}
+            if unknown_fields:
+                errors.append(f"{context} 含 schema 未定义字段：{', '.join(sorted(unknown_fields))}")
+            for key in ("artifact_id", "title", "stage", "path", "scope", "anchors", "version", "status"):
+                if not isinstance(row[key], str) or not row[key].strip():
+                    errors.append(f"{context}.{key} 必须是非空字符串。")
+            if not isinstance(row["stage"], str) or row["stage"] not in valid_stages:
+                errors.append(f"{context}.stage 无效：{row['stage']!r}")
+            if not isinstance(row["status"], str) or row["status"] not in valid_statuses:
+                errors.append(f"{context}.status 无效：{row['status']!r}")
+            if not isinstance(row["upstream"], list) or any(not isinstance(value, str) for value in row["upstream"]):
+                errors.append(f"{context}.upstream 必须是字符串数组。")
+            if "replaces" in row and (not isinstance(row["replaces"], list) or any(not isinstance(value, str) for value in row["replaces"])):
+                errors.append(f"{context}.replaces 必须是字符串数组。")
+            artifact_id = row["artifact_id"]
+            if not isinstance(artifact_id, str) or not artifact_id.strip():
+                continue
+            if artifact_id in registry:
+                errors.append(f"产物 ID 重复登记：{artifact_id}")
+                continue
+            registry[artifact_id] = Artifact(artifact_id, str(row["path"]), str(row["status"]))
+        return registry, errors
+    if registry_path is not None:
+        return {}, [f"找不到指定的项目产物注册表：{json_path}"]
+
+    # Compatibility path for existing projects created before schema 1.0.
     lines = index_path.read_text(encoding="utf-8-sig").splitlines()
     header_index = next((i for i, line in enumerate(lines) if line.startswith("| 产物 ID |")), -1)
     if header_index < 0:
@@ -108,6 +222,71 @@ def read_registry(index_path: Path) -> tuple[dict[str, Artifact], list[str]]:
             continue
         registry[artifact_id] = Artifact(artifact_id, row[path_col].strip("` "), row[status_col])
     return registry, errors
+
+
+def check_structured_jsonl(artifact: Artifact, path: Path, errors: list[str]) -> None:
+    """Validate registered optional stage ledgers without treating them as prose."""
+    contract = STRUCTURED_RECORD_CONTRACTS.get(artifact.artifact_id)
+    if contract is None:
+        errors.append(f"不支持的 JSONL 结构化产物 ID：{artifact.artifact_id}；请先登记其 schema 契约。")
+        return
+    expected_type, required_fields = contract
+    seen: set[str] = set()
+    try:
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except OSError as exc:
+        errors.append(f"无法读取结构化记录 {path}：{exc}")
+        return
+    for line_number, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        context = f"{artifact.artifact_id} 第 {line_number} 行"
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError as exc:
+            errors.append(f"{context} 不是有效 JSON：{exc}")
+            continue
+        if not isinstance(record, dict):
+            errors.append(f"{context} 必须是 JSON 对象。")
+            continue
+        if record.get("record_type") != expected_type:
+            errors.append(f"{context} record_type 应为 {expected_type}。")
+        missing = [field for field in ("schema_version", "record_type", *required_fields) if field not in record]
+        if missing:
+            errors.append(f"{context} 缺少字段：{', '.join(missing)}")
+            continue
+        allowed_fields = {"schema_version", "record_type", *required_fields}
+        if expected_type == "UNIT":
+            allowed_fields.add("duration_seconds")
+        unknown = set(record) - allowed_fields
+        if unknown:
+            errors.append(f"{context} 含 schema 未定义字段：{', '.join(sorted(unknown))}")
+        if record.get("schema_version") != "1.0":
+            errors.append(f"{context}.schema_version 必须为 1.0。")
+        for field in STRUCTURED_STRING_FIELDS[expected_type]:
+            if not isinstance(record[field], str) or (field not in {"entry_state", "exit_state"} and not record[field].strip()):
+                errors.append(f"{context}.{field} 必须是非空字符串。")
+        for field, allowed in STRUCTURED_ENUMS.items():
+            if field in record and (not isinstance(record[field], str) or record[field] not in allowed):
+                errors.append(f"{context}.{field} 无效：{record[field]!r}")
+        for field in STRUCTURED_ARRAY_FIELDS:
+            if field in record and (not isinstance(record[field], list) or any(not isinstance(value, str) for value in record[field])):
+                errors.append(f"{context}.{field} 必须为字符串数组。")
+        record_id = record.get("record_id", record.get("issue_id"))
+        if isinstance(record_id, str):
+            if record_id in seen:
+                errors.append(f"{context} 编号重复：{record_id}")
+            seen.add(record_id)
+        if expected_type == "UNIT":
+            for field in ("duration_seconds", "body_characters"):
+                value = record.get(field)
+                if value is not None and type(value) is not int:
+                    errors.append(f"{context}.{field} 必须为非负整数或 null。")
+                elif type(value) is int and value < 0:
+                    errors.append(f"{context}.{field} 不得为负数。")
+        id_field, id_pattern = STRUCTURED_ID_FIELDS[expected_type]
+        if isinstance(record.get(id_field), str) and not re.fullmatch(id_pattern, record[id_field]):
+            errors.append(f"{context}.{id_field} 不符合稳定 ID 格式：{record[id_field]}")
 
 
 def row_matches(registry: dict[str, Artifact], pattern: str, unit: str | None = None) -> list[Artifact]:
@@ -174,12 +353,107 @@ def required_fields(text: str, labels: tuple[str, ...], context: str, errors: li
             errors.append(f"{context} 缺少已填写字段：{label}")
 
 
+def check_source_copy_index(root: Path, artifact: Artifact, path: Path,
+                            registry: dict[str, Artifact], errors: list[str]) -> None:
+    """Validate a non-authoritative source-copy manifest and every indexed segment."""
+    context = f"{artifact.artifact_id} ({path})"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError) as exc:
+        errors.append(f"{context} 无法读取有效 JSON：{exc}")
+        return
+    match = re.fullmatch(r"P0-SOURCE-COPY-(SRC-.+)", artifact.artifact_id)
+    expected_source_id = match.group(1) if match else ""
+    required = ("schema_version", "source_id", "source_path", "source_version", "source_range", "anchor", "segments")
+    unknown = set(data) - set(required) if isinstance(data, dict) else set()
+    if not isinstance(data, dict):
+        errors.append(f"{context} 顶层必须是 JSON 对象。")
+        return
+    if unknown:
+        errors.append(f"{context} 含 schema 未定义字段：{', '.join(sorted(unknown))}")
+    missing = [field for field in required if field not in data]
+    if missing:
+        errors.append(f"{context} 缺少字段：{', '.join(missing)}")
+        return
+    if data["schema_version"] != "1.0":
+        errors.append(f"{context}.schema_version 必须为 1.0。")
+    if data["source_id"] != expected_source_id:
+        errors.append(f"{context}.source_id 必须与产物 ID 对应：{expected_source_id}。")
+    for field in ("source_id", "source_path", "source_version", "source_range", "anchor"):
+        if not isinstance(data[field], str) or not data[field].strip():
+            errors.append(f"{context}.{field} 必须为非空字符串。")
+    sources_artifact = registry.get("P0-SOURCES")
+    sources_path = resolve_artifact(root, sources_artifact) if sources_artifact else None
+    source_rows = []
+    if sources_path and sources_path.is_file():
+        for line in sources_path.read_text(encoding="utf-8-sig").splitlines():
+            if line.startswith("|"):
+                row = cells(line)
+                if len(row) >= 6 and row[0].strip("` ") == expected_source_id:
+                    source_rows.append(row)
+    if not source_rows:
+        errors.append(f"{context} 的来源 ID 未在 P0-SOURCES 中登记：{expected_source_id}。")
+    else:
+        indexed_path = str(data.get("source_path", "")).strip().strip("` ").replace("\\", "/").casefold()
+        registered_path = source_rows[0][5].strip("` ").replace("\\", "/").casefold()
+        if indexed_path != registered_path:
+            errors.append(f"{context}.source_path 与 P0-SOURCES 的权威路径不一致：{expected_source_id}。")
+    segments = data["segments"]
+    if not isinstance(segments, list) or not segments:
+        errors.append(f"{context}.segments 必须是至少含一项的数组。")
+        return
+    seen: set[str] = set()
+    for number, segment in enumerate(segments, 1):
+        segment_context = f"{context}.segments[{number}]"
+        if not isinstance(segment, dict):
+            errors.append(f"{segment_context} 必须是对象。")
+            continue
+        fields = ("segment_id", "path", "source_range", "anchor", "read_status")
+        unknown_segment_fields = set(segment) - set(fields)
+        if unknown_segment_fields:
+            errors.append(f"{segment_context} 含 schema 未定义字段：{', '.join(sorted(unknown_segment_fields))}")
+        absent = [field for field in fields if field not in segment]
+        if absent:
+            errors.append(f"{segment_context} 缺少字段：{', '.join(absent)}")
+            continue
+        segment_id = segment["segment_id"]
+        if not isinstance(segment_id, str) or not segment_id.strip() or segment_id in seen:
+            errors.append(f"{segment_context}.segment_id 必须非空且唯一。")
+        elif isinstance(segment_id, str):
+            seen.add(segment_id)
+        if not isinstance(segment["read_status"], str) or segment["read_status"] not in {"UNREAD", "PARTIAL", "READ", "BLOCKED"}:
+            errors.append(f"{segment_context}.read_status 无效。")
+        for field in ("path", "source_range", "anchor"):
+            if not isinstance(segment[field], str) or not segment[field].strip():
+                errors.append(f"{segment_context}.{field} 必须为非空字符串。")
+        if isinstance(segment.get("path"), str) and segment["path"].strip():
+            target = (path.parent / segment["path"]).resolve()
+            try:
+                target.relative_to(root.resolve())
+            except ValueError:
+                errors.append(f"{segment_context}.path 必须位于项目目录内：{segment['path']}")
+            else:
+                if not target.is_file():
+                    errors.append(f"{segment_context} 指向的整理副本不存在：{target}")
+
+
 def check_document(root: Path, stage: str, artifact: Artifact, path: Path,
-                   registry: dict[str, Artifact], errors: list[str]) -> None:
+                   registry: dict[str, Artifact], errors: list[str],
+                   uses_json_registry: bool = False) -> None:
+    if artifact.artifact_id.startswith("P0-SOURCE-COPY-"):
+        check_source_copy_index(root, artifact, path, registry, errors)
+        return
     text = path.read_text(encoding="utf-8-sig")
     context = f"{artifact.artifact_id} ({path})"
     if not text.strip():
         errors.append(f"{context} 是空文件。")
+    if artifact.artifact_id == "P0-CONCEPT":
+        for heading in ("当前创作意图", "讨论形成的方向", "开放问题与下一步"):
+            if not re.search(rf"(?m)^##\s+{re.escape(heading)}\s*$", text):
+                errors.append(f"{context} 缺少必需章节：## {heading}")
+        if not re.search(r"(?m)^-\s*状态（DRAFT/待作者确认/已转入正式立项）：\s*\S+", text):
+            errors.append(f"{context} 须标明草案状态，且不得把未确认方向伪装成批准规格。")
+        return
     is_narrative_ledger = artifact.artifact_id == "P5-NARRATIVE-LEDGER"
     for heading in (() if is_narrative_ledger else HEADINGS.get(stage, ())):
         if not re.search(rf"(?m)^##\s+{re.escape(heading)}\s*$", text):
@@ -199,6 +473,19 @@ def check_document(root: Path, stage: str, artifact: Artifact, path: Path,
             "P5 内容拆分后统计的实际集数/单元数、单集时长与总时长",
             "短剧单集目标时长/允许区间", "语言与格式",
         ), context, errors)
+        if uses_json_registry:
+            axis_pointers = {
+                "故事/原作总体边界与完成状态": "00-项目索引.json#/axes/L2_story_boundary",
+                "本项目创作/改编覆盖范围": "00-项目索引.json#/axes/L2_story_boundary",
+                "媒介与制作规格": "00-项目索引.json#/axes/L3_medium_spec",
+                "分集叙事关系": "00-项目索引.json#/axes/L4_episode_relation",
+                "写作工作单元": "00-项目索引.json#/axes/L5_delivery_scope",
+                "当前剧本交付范围": "00-项目索引.json#/axes/L5_delivery_scope",
+            }
+            for field, pointer in axis_pointers.items():
+                match = re.search(rf"(?m)^\s*-\s*{re.escape(field)}(?:（[^）]*）)?\s*[：:]\s*(.*?)\s*$", text)
+                if not match or pointer not in match.group(1):
+                    errors.append(f"{context} 的 {field} 须引用唯一权威路由字段 {pointer}；详细解释留在本规格卡。")
     elif stage == "P1":
         required_fields(text, (
             "分析范围与依据", "原作/故事总体边界与完成状态",
@@ -550,11 +837,25 @@ def check_scene_layout(body: str, scene_pattern: re.Pattern[str], context: str,
         errors.append(f"P6-V-HARD {context} 有不符合格式的段落（动作须以 △ 起行；对白须写为‘人物名：对白’）：{content[:40]}")
 
 
-def validate(root: Path, stage: str, phase: str, index_name: str, unit: str | None) -> list[str]:
+def validate(root: Path, stage: str, phase: str, index_name: str, registry_name: str | None,
+             unit: str | None) -> list[str]:
     errors: list[str] = []
     index_path = root / index_name
-    registry, registry_errors = read_registry(index_path)
+    registry_path = (root / registry_name) if registry_name else None
+    effective_registry_path = registry_path or (root / Path(index_name).with_suffix(".json"))
+    uses_json_registry = effective_registry_path.is_file()
+    registry, registry_errors = read_registry(index_path, registry_path)
     errors.extend(registry_errors)
+    if errors:
+        return errors
+    for artifact in registry.values():
+        if Path(artifact.path_text).suffix.lower() != ".jsonl":
+            continue
+        record_path = resolve_artifact(root, artifact)
+        if record_path is None or not record_path.is_file():
+            errors.append(f"结构化记录文件不可定位：{artifact.artifact_id} ({artifact.path_text})")
+        else:
+            check_structured_jsonl(artifact, record_path, errors)
     if errors:
         return errors
 
@@ -589,9 +890,8 @@ def validate(root: Path, stage: str, phase: str, index_name: str, unit: str | No
         outputs: list[Artifact] = []
         for pattern in OUTPUTS[stage]:
             outputs.extend(row_matches(registry, pattern, unit))
-        for artifact_id in OPTIONAL_OUTPUTS.get(stage, ()):
-            if artifact_id in registry:
-                outputs.append(registry[artifact_id])
+        for artifact_pattern in OPTIONAL_OUTPUTS.get(stage, ()):
+            outputs.extend(row_matches(registry, artifact_pattern, unit))
         if stage == "P0" and "P0-SOURCES" in registry:
             source_artifact = registry["P0-SOURCES"]
             source_path = resolve_artifact(root, source_artifact)
@@ -605,7 +905,7 @@ def validate(root: Path, stage: str, phase: str, index_name: str, unit: str | No
         for artifact in outputs:
             item = resolved.get(artifact.artifact_id)
             if item:
-                check_document(root, stage, artifact, item[1], registry, errors)
+                check_document(root, stage, artifact, item[1], registry, errors, uses_json_registry)
         if stage == "P4":
             for artifact in row_matches(registry, "P4-CHAR-*"):
                 check_character_document(root, artifact, artifact.artifact_id, "检查 P4 人物档案", errors)
@@ -641,9 +941,10 @@ def main() -> int:
     parser.add_argument("--phase", required=True, choices=("entry", "output", "handoff"),
                         help="entry=开工前检查输入；output=产物完成后检查结构；handoff=检查输入、产物和作者确认")
     parser.add_argument("--index", default="00-项目索引.md", help="项目索引相对项目根目录的路径")
+    parser.add_argument("--registry", help="项目产物注册 JSON 相对项目根目录的路径；默认自动读取与索引同名的 .json")
     parser.add_argument("--unit", help="分集/单元阶段限定的 UNIT_ID，例如 E001")
     args = parser.parse_args()
-    errors = validate(args.root.resolve(), args.stage, args.phase, args.index, args.unit)
+    errors = validate(args.root.resolve(), args.stage, args.phase, args.index, args.registry, args.unit)
     if errors:
         print(f"项目阶段校验失败：{args.stage}/{args.phase}")
         for error in errors:

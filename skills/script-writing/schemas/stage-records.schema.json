@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://inkos.local/schemas/stage-records.schema.json",
+  "title": "剧本阶段结构化记录（JSONL 每行一条）",
+  "oneOf": [
+    {"$ref":"#/$defs/sourceRange"},
+    {"$ref":"#/$defs/adaptation"},
+    {"$ref":"#/$defs/storyState"},
+    {"$ref":"#/$defs/unit"},
+    {"$ref":"#/$defs/finding"}
+  ],
+  "$defs": {
+    "sourceRange": {
+      "type":"object","additionalProperties":false,
+      "required":["schema_version","record_type","record_id","source_id","source_version","range","anchor","read_status","fact_status","entity_ids"],
+      "properties":{
+        "schema_version":{"const":"1.0"},"record_type":{"const":"SOURCE_RANGE"},"record_id":{"type":"string","minLength":1},
+        "source_id":{"type":"string","pattern":"^SRC-.+$"},"source_version":{"type":"string","minLength":1},
+        "range":{"type":"string","minLength":1},"anchor":{"type":"string","minLength":1},
+        "read_status":{"enum":["UNREAD","PARTIAL","READ","BLOCKED"]},
+        "fact_status":{"enum":["FACT","INFERENCE","ASSUMPTION","USER_OVERRIDE","OPEN_ITEM"]},
+        "entity_ids":{"type":"array","items":{"type":"string"}}
+      }
+    },
+    "adaptation": {
+      "type":"object","additionalProperties":false,
+      "required":["schema_version","record_type","record_id","source_refs","action","dramatic_function","affected_entity_ids","affected_events","risks","author_status"],
+      "properties":{
+        "schema_version":{"const":"1.0"},"record_type":{"const":"ADAPT_DECISION"},"record_id":{"type":"string","pattern":"^ADP-\\d{4}$"},
+        "source_refs":{"type":"array","items":{"type":"string"}},
+        "action":{"enum":["MUST_KEEP","COMPRESS","MERGE","VISUALIZE","REORDER_CANDIDATE","DEFER","FORBIDDEN_CHANGE","ADD"]},
+        "dramatic_function":{"type":"string","minLength":1},"affected_entity_ids":{"type":"array","items":{"type":"string"}},
+        "affected_events":{"type":"array","items":{"type":"string"}},"risks":{"type":"array","items":{"type":"string"}},
+        "author_status":{"enum":["PENDING","APPROVED","REJECTED","ASSUMED"]}
+      }
+    },
+    "storyState": {
+      "type":"object","additionalProperties":false,
+      "required":["schema_version","record_type","record_id","entity_type","scope","entry_state","exit_state","related_ids","source_anchors","version"],
+      "properties":{
+        "schema_version":{"const":"1.0"},"record_type":{"const":"STORY_STATE"},"record_id":{"type":"string","pattern":"^(?:(?:RULE|EVT|ARC|INFO)-\\d{4}|CHAR-.+)$"},
+        "entity_type":{"enum":["RULE","EVT","ARC","INFO","CHAR"]},"scope":{"type":"string","minLength":1},
+        "entry_state":{"type":"string"},"exit_state":{"type":"string"},
+        "related_ids":{"type":"array","items":{"type":"string"}},"source_anchors":{"type":"array","items":{"type":"string"}},
+        "version":{"type":"string","minLength":1}
+      }
+    },
+    "unit": {
+      "type":"object","additionalProperties":false,
+      "required":["schema_version","record_type","record_id","outline_artifact","event_ids","entry_state","exit_state","local_result","narrative_item_ids","duration_seconds","body_characters","author_status"],
+      "properties":{
+        "schema_version":{"const":"1.0"},"record_type":{"const":"UNIT"},"record_id":{"type":"string","pattern":"^(?:E|U)\\d{3,}$"},
+        "outline_artifact":{"type":"string","minLength":1},"event_ids":{"type":"array","items":{"type":"string"}},
+        "entry_state":{"type":"string"},"exit_state":{"type":"string"},"local_result":{"type":"string","minLength":1},
+        "narrative_item_ids":{"type":"array","items":{"type":"string"}},"duration_seconds":{"type":["integer","null"],"minimum":0},
+        "body_characters":{"type":["integer","null"],"minimum":0},
+        "author_status":{"enum":["PENDING","APPROVED","REJECTED","ASSUMED"]}
+      }
+    },
+    "finding": {
+      "type":"object","additionalProperties":false,
+      "required":["schema_version","record_type","issue_id","severity","category","script_artifact_id","version","location","evidence","related_entity_ids","recommendation","author_decision","repair_status"],
+      "properties":{
+        "schema_version":{"const":"1.0"},"record_type":{"const":"REVIEW_FINDING"},"issue_id":{"type":"string","pattern":"^P7-F\\d{3,}$"},
+        "severity":{"enum":["BLOCKER","MAJOR","MINOR","NOTE"]},"category":{"type":"string","minLength":1},
+        "script_artifact_id":{"type":"string","minLength":1},"version":{"type":"string","minLength":1},
+        "location":{"type":"string","minLength":1},"evidence":{"type":"string","minLength":1},
+        "related_entity_ids":{"type":"array","items":{"type":"string"}},"recommendation":{"type":"string","minLength":1},
+        "author_decision":{"enum":["PENDING","ACCEPTED","DECLINED","DEFERRED"]},
+        "repair_status":{"enum":["OPEN","IN_PROGRESS","FIXED","WONT_FIX","RECHECKED"]}
+      }
+    }
+  }
+}

@@ -8,6 +8,8 @@ import re
 import sys
 from pathlib import Path
 
+import validate_project as project_contracts
+
 
 EXPECTED_STAGES = (
     "P0-立项与素材.md",
@@ -58,13 +60,23 @@ OUTPUT_CONTRACTS = {
 }
 PHASE_LAYERS = {
     "P0-立项与素材.md": ("L1", "L2", "L3", "L4", "L5"),
-    "P1-素材分析.md": ("L1", "L2", "L0", "L6"),
-    "P2-创作定位与改编.md": ("L1", "L2", "L3", "L4", "L0", "L6"),
-    "P3-故事构建.md": ("L1", "L2", "L0", "L6"),
-    "P4-故事总纲.md": ("L2", "L4", "L0", "L6"),
-    "P5-单元规划.md": ("L2", "L3", "L4", "L0", "L6"),
+    "P1-素材分析.md": ("L1", "L2"),
+    "P2-创作定位与改编.md": ("L1", "L2", "L3", "L4"),
+    "P3-故事构建.md": ("L1", "L2"),
+    "P4-故事总纲.md": ("L2", "L4"),
+    "P5-单元规划.md": ("L2", "L3", "L4"),
     "P6-剧本创作.md": ("L1", "L2", "L3", "L4", "L5"),
-    "P7-审稿修订.md": ("L0", "L2", "L3", "L4", "L5", "L6"),
+    "P7-审稿修订.md": ("L2", "L3", "L4", "L5"),
+}
+INTERNAL_MARKERS = {
+    "P0-立项与素材.md": ("P0-D-PROFILE", "P0-D-REGISTRY", "P0-D-SOURCE", "P0-G-READY"),
+    "P1-素材分析.md": ("P1-M-ANALYSIS", "P1-D-SOURCE", "P1-D-SOURCE-LEDGER", "P1-M-COVERAGE"),
+    "P2-创作定位与改编.md": ("P2-D-ADAPT", "P2-M-DECISION", "P2-D-RECORD"),
+    "P3-故事构建.md": ("P3-M-STORY", "P3-D-SCOPE"),
+    "P4-故事总纲.md": ("P4-D-BASELINE", "P4-M-OUTLINE", "P4-D-STATE"),
+    "P5-单元规划.md": ("P5-D-UNIT-MAP", "P5-M-SEGMENT", "P5-D-UNIT-LEDGER"),
+    "P6-剧本创作.md": ("P6-M-COM", "P6-F-SHORT", "P6-F-FILM", "P6-EPISODE", "P6-C-SCENE", "P6-C-DIALOGUE", "P6-C-TIMING", "P6-C-CONTINUITY", "P6-V-MACHINE", "P6-V-READ"),
+    "P7-审稿修订.md": ("P7-V-REGRESSION", "P7-M-REVIEW", "P7-D-FINDINGS"),
 }
 CONTROL_INPUTS = {
     "P0": ("CHAT-REQUEST", "PROJECT-INDEX"),
@@ -78,7 +90,7 @@ CONTROL_INPUTS = {
     "Finalize": ("FINALIZE-TARGET",),
 }
 PHASE_TEMPLATES = {
-    "P0": ("项目规格卡.md", "项目索引.md", "素材来源清单.md"),
+    "P0": ("项目规格卡.md", "项目索引.md", "项目产物注册表.json", "素材来源清单.md"),
     "P1": ("素材分析.md",),
     "P2": ("改编决策表.md",),
     "P3": ("故事方案.md",),
@@ -146,6 +158,9 @@ def validate(skill_root: Path) -> list[str]:
         for layer in PHASE_LAYERS[stage_file]:
             if not re.search(rf"(?m)^###\s+{stage_code}-{layer}｜", stage_text):
                 errors.append(f"{stage_file} is missing its stage-local {stage_code}-{layer} route.")
+        for marker in INTERNAL_MARKERS[stage_file]:
+            if not re.search(rf"(?m)^###\s+`?{re.escape(marker)}`?｜", stage_text):
+                errors.append(f"{stage_file} is missing its internal semantic marker heading {marker}.")
         for input_id in INPUT_CONTRACTS.get(stage_file, ()):
             if input_id not in stage_text:
                 errors.append(f"{stage_file} input contract is missing {input_id}.")
@@ -231,13 +246,6 @@ def validate(skill_root: Path) -> list[str]:
             "用户期望单元数及性质（硬性要求/目标/参考/未指定）",
             "P5 拆分统计（覆盖范围、实际单元数、单集/单元时长估算、总时长）",
             "P5 规格对照与作者决定（无冲突写“无”；有冲突记录差异与作者选择）",
-            "产物 ID",
-            "权威路径/链接",
-            "适用范围",
-            "内容锚点/范围",
-            "版本",
-            "状态",
-            "上游依据/取代关系",
             "实际读取范围",
             "长篇续写位置",
             "最后完成的集/单元/场",
@@ -245,18 +253,112 @@ def validate(skill_root: Path) -> list[str]:
         ):
             if required_field not in index_text:
                 errors.append(f"Project-index template is missing: {required_field}")
-        registry_header = next(
-            (line for line in index_text.splitlines() if line.startswith("| 产物 ID |")),
-            "",
-        )
-        if len(table_cells(registry_header)) != 9:
-            errors.append("Project-index registry must have nine locator columns.")
+        if "00-项目索引.json" not in index_text or "唯一机器产物注册表" not in index_text:
+            errors.append("Project-index template must route machine artifacts to the authoritative JSON registry.")
+        if any(line.startswith("| 产物 ID |") for line in index_text.splitlines()):
+            errors.append("Project-index template must not maintain a second Markdown artifact registry.")
         read_log_header = next(
             (line for line in index_text.splitlines() if line.startswith("| 瞄点 |")),
             "",
         )
         if len(table_cells(read_log_header)) != 7:
             errors.append("Project-index read log must have seven columns.")
+
+    registry_template = skill_root / "templates" / "项目产物注册表.json"
+    if not registry_template.is_file():
+        errors.append("Missing template: templates/项目产物注册表.json")
+    else:
+        try:
+            import json
+            registry_data = json.loads(registry_template.read_text(encoding="utf-8-sig"))
+            if registry_data.get("schema_version") != "1.0" or not isinstance(registry_data.get("artifacts"), list):
+                errors.append("Project artifact registry template must use schema_version 1.0 and an artifacts array.")
+            required_registry_keys = set(project_contracts.REGISTRY_ARTIFACT_FIELDS)
+            expected_root_keys = set(project_contracts.REGISTRY_REQUIRED_FIELDS)
+            expected_axis_keys = set(project_contracts.REGISTRY_AXIS_FIELDS)
+            if set(registry_data) != expected_root_keys:
+                errors.append("Project registry template root fields differ from the Python project-validator contract.")
+            if set(registry_data.get("axes", {})) != expected_axis_keys:
+                errors.append("Project registry template L-axis fields differ from the Python project-validator contract.")
+            for position, artifact in enumerate(registry_data.get("artifacts", [])):
+                if not isinstance(artifact, dict) or not required_registry_keys.issubset(artifact):
+                    errors.append(f"Project registry template record {position} is missing required typed fields.")
+            schema_path = skill_root / "schemas" / "project-artifact-registry.schema.json"
+            if schema_path.is_file():
+                schema = json.loads(schema_path.read_text(encoding="utf-8-sig"))
+                if set(schema.get("required", ())) != expected_root_keys:
+                    errors.append("Project registry JSON Schema root fields differ from the Python project-validator contract.")
+                if schema.get("type") != "object" or schema.get("additionalProperties") is not False:
+                    errors.append("Project registry JSON Schema root must be a closed object, matching the Python validator.")
+                axis_schema = schema.get("properties", {}).get("axes", {})
+                if set(axis_schema.get("required", ())) != expected_axis_keys:
+                    errors.append("Project registry JSON Schema L-axis fields differ from the Python project-validator contract.")
+                axis_properties = axis_schema.get("properties", {})
+                for axis in expected_axis_keys:
+                    if axis_properties.get(axis, {}).get("type") != "string":
+                        errors.append(f"Project registry JSON Schema axis must be a string: {axis}.")
+                artifact_schema = schema.get("$defs", {}).get("artifact", {})
+                if set(artifact_schema.get("required", ())) != required_registry_keys:
+                    errors.append("Project registry JSON Schema artifact fields differ from the Python project-validator contract.")
+                artifact_properties = artifact_schema.get("properties", {})
+                for field in ("artifact_id", "title", "stage", "path", "scope", "anchors", "version", "status"):
+                    if artifact_properties.get(field, {}).get("type") != "string":
+                        errors.append(f"Project registry JSON Schema field must be a string: {field}.")
+                if set(artifact_properties.get("stage", {}).get("enum", ())) != set(project_contracts.STAGES):
+                    errors.append("Project registry JSON Schema stage enum differs from the Python validator.")
+                if set(artifact_properties.get("status", {}).get("enum", ())) != project_contracts.REGISTRY_STATUSES:
+                    errors.append("Project registry JSON Schema status enum differs from the Python validator.")
+                upstream_schema = artifact_properties.get("upstream", {})
+                if upstream_schema.get("type") != "array" or upstream_schema.get("items", {}).get("type") != "string":
+                    errors.append("Project registry JSON Schema upstream must be a string array.")
+        except (OSError, ValueError, AttributeError) as exc:
+            errors.append(f"Project artifact registry template is invalid JSON: {exc}")
+    for schema_name in ("project-artifact-registry.schema.json", "stage-records.schema.json", "source-copy-index.schema.json"):
+        schema_path = skill_root / "schemas" / schema_name
+        if not schema_path.is_file():
+            errors.append(f"Missing schema: schemas/{schema_name}")
+            continue
+        try:
+            import json
+            schema_data = json.loads(schema_path.read_text(encoding="utf-8-sig"))
+            if schema_data.get("$schema") != "https://json-schema.org/draft/2020-12/schema":
+                errors.append(f"Schema must declare JSON Schema 2020-12: schemas/{schema_name}")
+            if schema_name == "source-copy-index.schema.json":
+                required = {"schema_version", "source_id", "source_path", "source_version", "source_range", "anchor", "segments"}
+                if set(schema_data.get("required", ())) != required:
+                    errors.append("Source-copy index schema fields differ from the project-validator contract.")
+                if schema_data.get("additionalProperties") is not False:
+                    errors.append("Source-copy index schema must reject unknown root fields.")
+            if schema_name == "stage-records.schema.json":
+                definitions = schema_data.get("$defs", {})
+                for artifact_id, (definition_name, record_type, fields) in project_contracts.STRUCTURED_RECORD_CONTRACTS.items():
+                    definition = definitions.get(definition_name, {})
+                    properties = definition.get("properties", {})
+                    expected_fields = {"schema_version", "record_type", *fields}
+                    if set(definition.get("required", ())) != expected_fields:
+                        errors.append(f"Stage JSON Schema fields differ from Python contract for {artifact_id}.")
+                    if definition.get("additionalProperties") is not False:
+                        errors.append(f"Stage JSON Schema must reject unknown fields for {artifact_id}.")
+                    if properties.get("record_type", {}).get("const") != record_type or properties.get("schema_version", {}).get("const") != "1.0":
+                        errors.append(f"Stage JSON Schema type/version differs from Python contract for {artifact_id}.")
+                    for enum_field, allowed in project_contracts.STRUCTURED_ENUMS.items():
+                        if enum_field in properties and set(properties[enum_field].get("enum", ())) != allowed:
+                            errors.append(f"Stage JSON Schema enum differs from Python contract: {artifact_id}.{enum_field}.")
+                    for array_field in project_contracts.STRUCTURED_ARRAY_FIELDS:
+                        if array_field in properties and (properties[array_field].get("type") != "array" or properties[array_field].get("items", {}).get("type") != "string"):
+                            errors.append(f"Stage JSON Schema array type differs from Python contract: {artifact_id}.{array_field}.")
+                    for string_field in project_contracts.STRUCTURED_STRING_FIELDS[record_type]:
+                        if string_field in properties and properties[string_field].get("type") != "string" and "enum" not in properties[string_field]:
+                            errors.append(f"Stage JSON Schema string type differs from Python contract: {artifact_id}.{string_field}.")
+                    id_field, id_pattern = project_contracts.STRUCTURED_ID_FIELDS[record_type]
+                    if properties.get(id_field, {}).get("pattern") != "^" + id_pattern + "$":
+                        errors.append(f"Stage JSON Schema ID pattern differs from Python contract: {artifact_id}.{id_field}.")
+                    if record_type == "UNIT":
+                        for number_field in ("duration_seconds", "body_characters"):
+                            if set(properties.get(number_field, {}).get("type", ())) != {"integer", "null"}:
+                                errors.append(f"Stage JSON Schema nullable integer differs from Python contract: {artifact_id}.{number_field}.")
+        except (OSError, ValueError, AttributeError) as exc:
+            errors.append(f"Invalid schema JSON schemas/{schema_name}: {exc}")
 
     source_template = skill_root / "templates" / "素材来源清单.md"
     if not source_template.is_file():
@@ -272,6 +374,15 @@ def validate(skill_root: Path) -> list[str]:
         )
         if len(table_cells(source_header)) != 10:
             errors.append("Source-register table must have ten locator columns.")
+
+    concept_template = skill_root / "templates" / "创作构想草案.md"
+    if not concept_template.is_file():
+        errors.append("Missing template: templates/创作构想草案.md")
+    else:
+        concept_text = concept_template.read_text(encoding="utf-8-sig")
+        for required_heading in ("当前创作意图", "讨论形成的方向", "开放问题与下一步"):
+            if f"## {required_heading}" not in concept_text:
+                errors.append(f"Concept-draft template is missing section: {required_heading}")
 
     input_reference = skill_root / "references" / "输入定位与读取.md"
     if input_reference.is_file():
@@ -378,6 +489,9 @@ def validate(skill_root: Path) -> list[str]:
             errors.append(f"SKILL.md stage control table is missing P{stage}.")
     if "交接/完成条件" not in skill_text or "默认产物路径" not in skill_text:
         errors.append("SKILL.md control table must include handoff criteria and output paths.")
+    for marker in (marker for values in INTERNAL_MARKERS.values() for marker in values):
+        if marker not in skill_text:
+            errors.append(f"SKILL.md internal marker index is missing {marker}.")
     control_heading = "## 纵向阶段 × 横向产物总控"
     control_start = skill_text.find(control_heading)
     control_end = skill_text.find("\n## P/L 瞄点：阶段与作品轴", control_start)

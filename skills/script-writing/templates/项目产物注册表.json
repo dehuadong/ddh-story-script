@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "project_id": "PROJECT-ID",
+  "axes": {
+    "L1_source_type": "待确认",
+    "L2_story_boundary": "待确认",
+    "L3_medium_spec": "待确认",
+    "L4_episode_relation": "待确认",
+    "L5_delivery_scope": "待确认"
+  },
+  "artifacts": [
+    {"artifact_id":"PROJECT-INDEX","title":"项目索引","stage":"P0","path":"00-项目索引.md","scope":"全项目","anchors":"项目摘要与任务路由","version":"current","status":"DRAFT","upstream":[]},
+    {"artifact_id":"CHAT-REQUEST","title":"本轮作者要求","stage":"P0","path":"会话输入","scope":"本轮范围","anchors":"当前用户消息及明确引用","version":"current","status":"ACTIVE","upstream":[]},
+    {"artifact_id":"P0-SPEC","title":"项目规格卡","stage":"P0","path":"P0-立项与素材/项目规格卡.md","scope":"全项目","anchors":"全文","version":"v1","status":"DRAFT","upstream":["CHAT-REQUEST"]},
+    {"artifact_id":"P0-SOURCES","title":"素材来源清单","stage":"P0","path":"P0-立项与素材/素材来源清单.md","scope":"来源登记","anchors":"来源 ID 与可用范围","version":"v1","status":"PENDING","upstream":[]},
+    {"artifact_id":"P1-ANALYSIS","title":"素材/故事种子分析","stage":"P1","path":"P1-素材分析/素材分析.md","scope":"本次分析范围","anchors":"全文或明确分析范围","version":"v1","status":"DRAFT","upstream":["P0-SPEC"]},
+    {"artifact_id":"P2-DECISIONS","title":"创作定位与改编决策","stage":"P2","path":"P2-创作定位与改编/改编决策表.md","scope":"全项目","anchors":"全文/决定 ID","version":"v1","status":"DRAFT","upstream":["P0-SPEC","P1-ANALYSIS"]},
+    {"artifact_id":"P3-STORY","title":"核心故事方案","stage":"P3","path":"P3-故事构建/故事方案.md","scope":"确认的故事边界","anchors":"全文","version":"v1","status":"DRAFT","upstream":["P2-DECISIONS"]},
+    {"artifact_id":"P4-OUTLINE","title":"故事总纲","stage":"P4","path":"P4-故事总纲/故事总纲.md","scope":"本次覆盖范围","anchors":"全文或相关阶段/序列标题","version":"v1","status":"DRAFT","upstream":["P3-STORY"]},
+    {"artifact_id":"P5-UNIT-E001","title":"单元大纲","stage":"P5","path":"P5-单元规划/单元大纲/E001-单元大纲.md","scope":"E001","anchors":"全文","version":"v1","status":"DRAFT","upstream":["P4-OUTLINE"]},
+    {"artifact_id":"P6-SCRIPT-E001","title":"单元剧本正文","stage":"P6","path":"P6-剧本创作/分集/E001-剧本.md","scope":"E001","anchors":"全文/明确场次","version":"v1","status":"DRAFT","upstream":["P5-UNIT-E001"]}
+  ]
+}

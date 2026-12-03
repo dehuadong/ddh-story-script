@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://inkos.local/schemas/project-artifact-registry.schema.json",
+  "title": "剧本项目产物注册表",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "axes", "artifacts"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "project_id": {"type": "string", "minLength": 1},
+    "axes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["L1_source_type", "L2_story_boundary", "L3_medium_spec", "L4_episode_relation", "L5_delivery_scope"],
+      "properties": {
+        "L1_source_type": {"type": "string", "minLength": 1},
+        "L2_story_boundary": {"type": "string", "minLength": 1},
+        "L3_medium_spec": {"type": "string", "minLength": 1},
+        "L4_episode_relation": {"type": "string", "minLength": 1},
+        "L5_delivery_scope": {"type": "string", "minLength": 1}
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/artifact"}
+    }
+  },
+  "$defs": {
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifact_id", "title", "stage", "path", "scope", "anchors", "version", "status", "upstream"],
+      "properties": {
+        "artifact_id": {"type": "string", "minLength": 1, "pattern": "^(?:PROJECT-INDEX|CHAT-REQUEST|P0-SPEC|P0-SOURCES|P0-CONCEPT|P0-SOURCE-COPY-SRC-.+|P[1-7]-.+|FINALIZE-TARGET|FINAL-CHECK)$"},
+        "title": {"type": "string", "minLength": 1},
+        "stage": {"type":"string", "enum": ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "Finalize"]},
+        "path": {"type": "string", "minLength": 1},
+        "scope": {"type": "string", "minLength": 1},
+        "anchors": {"type": "string", "minLength": 1},
+        "version": {"type": "string", "minLength": 1},
+        "status": {"type":"string", "enum": ["ACTIVE", "DRAFT", "REVIEW", "APPROVED", "FINAL", "SUPERSEDED", "PENDING"]},
+        "upstream": {"type": "array", "items": {"type": "string"}},
+        "replaces": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

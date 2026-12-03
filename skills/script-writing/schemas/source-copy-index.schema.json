@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://inkos.local/schemas/source-copy-index.schema.json",
+  "title": "剧本项目素材整理副本索引",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source_id", "source_path", "source_version", "source_range", "anchor", "segments"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "source_id": {"type": "string", "pattern": "^SRC-.+"},
+    "source_path": {"type": "string", "minLength": 1},
+    "source_version": {"type": "string", "minLength": 1},
+    "source_range": {"type": "string", "minLength": 1},
+    "anchor": {"type": "string", "minLength": 1},
+    "segments": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["segment_id", "path", "source_range", "anchor", "read_status"],
+        "properties": {
+          "segment_id": {"type": "string", "minLength": 1},
+          "path": {"type": "string", "minLength": 1},
+          "source_range": {"type": "string", "minLength": 1},
+          "anchor": {"type": "string", "minLength": 1},
+          "read_status": {"enum": ["UNREAD", "PARTIAL", "READ", "BLOCKED"]}
+        }
+      }
+    }
+  }
+}
