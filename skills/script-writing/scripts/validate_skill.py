@@ -203,6 +203,9 @@ def validate(skill_root: Path) -> list[str]:
             "状态",
             "上游依据/取代关系",
             "实际读取范围",
+            "长篇续写位置",
+            "最后完成的集/单元/场",
+            "尚未兑现的承诺",
         ):
             if required_field not in index_text:
                 errors.append(f"Project-index template is missing: {required_field}")
@@ -257,6 +260,12 @@ def validate(skill_root: Path) -> list[str]:
             errors.append("P6产物契约 must identify the screenplay-body template.")
         if "[剧本格式规范](剧本格式规范.md)" not in p6_text:
             errors.append("P6 method must link directly to references/剧本格式规范.md.")
+        for required_rule in ("2–4 场", "1200 字", "60–180 秒", "默认约 90 秒", "完整故事单元优先", "人物选择和情绪兑现", "最终影片的连续段落", "退出条件"):
+            if required_rule not in p6_text:
+                errors.append(f"P6 method is missing the short-drama/unit rule: {required_rule}.")
+        for required_rule in ("按用户要求修订已有剧本", "交代来源/去向", "辨识人物声音"):
+            if required_rule not in p6_text:
+                errors.append(f"P6 method is missing the revision/continuity rule: {required_rule}.")
 
     screenplay_template = skill_root / "templates" / "剧本正文.md"
     if not screenplay_template.is_file():
@@ -272,6 +281,27 @@ def validate(skill_root: Path) -> list[str]:
     character_template = skill_root / "templates" / "人物档案.md"
     if character_template.is_file() and "人物档案 ID（P4-CHAR-{CHAR_ID}" not in character_template.read_text(encoding="utf-8-sig"):
         errors.append("Character-profile template must require a stable P4-CHAR artifact ID.")
+
+    project_spec_template = skill_root / "templates" / "项目规格卡.md"
+    if project_spec_template.is_file():
+        spec_text = project_spec_template.read_text(encoding="utf-8-sig")
+        for required_field in ("最终作品形态", "写作与交付单元", "短剧单集场数", "短剧单集正文上限"):
+            if required_field not in spec_text:
+                errors.append(f"Project-spec template is missing the production-shape field: {required_field}.")
+
+    unit_template = skill_root / "templates" / "单元大纲.md"
+    if unit_template.is_file():
+        unit_text = unit_template.read_text(encoding="utf-8-sig")
+        for required_field in ("单元性质", "单元在最终作品中的功能", "事件处理", "一句话复述", "本单元局部结果/情绪兑现"):
+            if required_field not in unit_text:
+                errors.append(f"Unit-outline template is missing the unit-role field: {required_field}.")
+
+    character_template = skill_root / "templates" / "人物档案.md"
+    if character_template.is_file():
+        character_text = character_template.read_text(encoding="utf-8-sig")
+        for required_field in ("稳定价值", "开局策略", "代价及缺点造成的后果", "称呼随关系变化"):
+            if required_field not in character_text:
+                errors.append(f"Character-profile template is missing the character-arc/voice field: {required_field}.")
 
     for stage in range(8):
         if not re.search(rf"(?m)^\|\s*P{stage}\s*\|", skill_text):

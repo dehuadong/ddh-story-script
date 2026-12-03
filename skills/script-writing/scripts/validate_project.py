@@ -166,7 +166,8 @@ def required_fields(text: str, labels: tuple[str, ...], context: str, errors: li
             errors.append(f"{context} 缺少已填写字段：{label}")
 
 
-def check_document(stage: str, artifact: Artifact, path: Path, registry: dict[str, Artifact], errors: list[str]) -> None:
+def check_document(root: Path, stage: str, artifact: Artifact, path: Path,
+                   registry: dict[str, Artifact], errors: list[str]) -> None:
     text = path.read_text(encoding="utf-8-sig")
     context = f"{artifact.artifact_id} ({path})"
     if not text.strip():
@@ -182,10 +183,17 @@ def check_document(stage: str, artifact: Artifact, path: Path, registry: dict[st
 
     if stage == "P0":
         required_fields(text, ("项目名/暂定名", "稿型", "原创/改编/续写/修订", "语言与格式", "交付范围"), context, errors)
+    elif stage == "P6":
+        spec = registry.get("P0-SPEC")
+        spec_path = resolve_artifact(root, spec) if spec else None
+        spec_text = spec_path.read_text(encoding="utf-8-sig") if spec_path and spec_path.is_file() else ""
+        if re.search(r"(?m)^\s*-\s*稿型\s*[：:].*(?:短剧|红果)", spec_text):
+            check_short_drama_script(text, spec_text, context, errors)
     elif stage == "P5":
         required_fields(text, (
             "稳定单元 ID",
             "对应总纲位置/锚点（P4-OUTLINE）",
+            "一句话复述（谁要做什么，遇到什么，于是如何改变做法，结果怎样）",
             "本单元人物档案 ID（列出本单元会出场且已建档的角色；无则写“无”）",
         ), context, errors)
         unit_field = re.search(r"(?m)^\s*-\s*稳定单元 ID\s*[：:]\s*(\S.*?)\s*$", text)
@@ -223,6 +231,58 @@ def check_character_document(root: Path, artifact: Artifact | None, artifact_id:
     match = re.search(r"(?m)^\s*-\s*人物档案 ID（P4-CHAR-\{CHAR_ID\}，如 P4-CHAR-C001）\s*[：:]\s*(.*?)\s*$", text)
     if not match or match.group(1).strip() != artifact_id:
         errors.append(f"{artifact_id} 人物档案编号缺失或与索引 ID 不一致：{path}")
+
+
+def check_short_drama_script(text: str, spec_text: str, context: str, errors: list[str]) -> None:
+    scene_range = re.search(r"(?m)^\s*-\s*短剧单集场数（默认 2–4；覆盖时填写范围，如 3–5）\s*[：:]\s*(.*?)\s*$", spec_text)
+    min_scenes, max_scenes = 2, 4
+    if scene_range and scene_range.group(1).strip():
+        numbers = re.findall(r"\d+", scene_range.group(1))
+        if len(numbers) >= 2:
+            min_scenes, max_scenes = int(numbers[0]), int(numbers[1])
+
+    length_field = re.search(r"(?m)^\s*-\s*短剧单集正文上限（默认 1200 字；覆盖时填写数字）\s*[：:]\s*(.*?)\s*$", spec_text)
+    char_limit = 1200
+    if length_field and length_field.group(1).strip():
+        number = re.search(r"\d+", length_field.group(1))
+        if number:
+            char_limit = int(number.group(0))
+
+    body_match = re.search(r"(?m)^##\s*剧本正文\s*$", text)
+    body = text[body_match.end():] if body_match else text
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL)
+    # Accept the skill template plus common Markdown screenplay dialects:
+    # ### 第 1 集, # 第01集：标题, and # EP001 【标题】.
+    episode_pattern = re.compile(
+        r"(?im)^\s*#{1,6}\s*(?:(?:第\s*\d+\s*集)|(?:EP\s*\d+)|(?:E\s*\d+))"
+        r"(?=$|\s|[：:【\[]).*?$"
+    )
+    episode_headers = list(episode_pattern.finditer(body))
+    if episode_headers:
+        episodes = []
+        for index, match in enumerate(episode_headers):
+            end = episode_headers[index + 1].start() if index + 1 < len(episode_headers) else len(body)
+            episodes.append((match.group(0), body[match.end():end]))
+    else:
+        episodes = [(context, body)]
+
+    for title, episode_body in episodes:
+        # Count explicit scene IDs used by the supplied format references:
+        # 1-1, EP001-SC003 / EP001-S003, or 第1场. Do not mistake arbitrary
+        # Markdown subheadings or template placeholders for scenes.
+        scene_pattern = re.compile(
+            r"(?im)^\s*#{1,6}\s+(?:(?:EP\s*\d+\s*[-_]\s*S(?:C)?\s*\d+)"
+            r"|(?:\d+\s*[-－]\s*\d+)"
+            r"|(?:第\s*\d+\s*场))(?=$|\s|[：:【\[]).*?$"
+        )
+        scene_count = len(scene_pattern.findall(episode_body))
+        episode_name = title.strip() or context
+        if not min_scenes <= scene_count <= max_scenes:
+            errors.append(f"{context} {episode_name} 场次数为 {scene_count}，规格要求每集 {min_scenes}–{max_scenes} 场。")
+        visible = re.sub(r"(?m)^#{1,6}\s*", "", episode_body)
+        char_count = len(re.sub(r"\s+", "", visible))
+        if char_count > char_limit:
+            errors.append(f"{context} {episode_name} 正文计 {char_count} 字，超过规格上限 {char_limit} 字。")
 
 
 def validate(root: Path, stage: str, phase: str, index_name: str, unit: str | None) -> list[str]:
@@ -274,7 +334,7 @@ def validate(root: Path, stage: str, phase: str, index_name: str, unit: str | No
         for artifact in outputs:
             item = resolved.get(artifact.artifact_id)
             if item:
-                check_document(stage, artifact, item[1], registry, errors)
+                check_document(root, stage, artifact, item[1], registry, errors)
         if stage == "P4":
             for artifact in row_matches(registry, "P4-CHAR-*"):
                 check_character_document(root, artifact, artifact.artifact_id, "检查 P4 人物档案", errors)
