@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the structure and local references of the script-writing skill."""
+"""Check the skill package definition and local references, not project scripts."""
 
 from __future__ import annotations
 
@@ -66,6 +66,17 @@ CONTROL_INPUTS = {
     "P6": ("P5-UNIT-{UNIT_ID}", "P4-OUTLINE", "P6-SCRIPT-{UNIT_ID}", "P0-SPEC"),
     "P7": ("P6-SCRIPT-{UNIT_ID}", "P5-UNIT-{UNIT_ID}", "P0-SPEC"),
     "Finalize": ("FINALIZE-TARGET",),
+}
+PHASE_TEMPLATES = {
+    "P0": ("项目规格卡.md", "项目索引.md", "素材来源清单.md"),
+    "P1": ("素材分析.md",),
+    "P2": ("改编决策表.md",),
+    "P3": ("故事方案.md",),
+    "P4": ("故事总纲.md", "人物档案.md"),
+    "P5": ("单元大纲.md", "分场提纲.md"),
+    "P6": ("剧本正文.md",),
+    "P7": ("审查报告.md",),
+    "Finalize": ("定稿检查单.md",),
 }
 MARKDOWN_LINK = re.compile(r"\]\((?P<target>[^)\s]+)(?:\s+[^)]*)?\)")
 TEMPLATE_REFERENCE = re.compile(chr(96) + r"(?P<target>templates/[^" + chr(96) + r"]+)" + chr(96))
@@ -181,6 +192,9 @@ def validate(skill_root: Path) -> list[str]:
     else:
         index_text = index_template.read_text(encoding="utf-8-sig")
         for required_field in (
+            "当前阶段（P0–P7）",
+            "本轮目标产物 ID",
+            "下一步",
             "产物 ID",
             "权威路径/链接",
             "适用范围",
@@ -241,6 +255,8 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append(f"P6 method is missing the {required_heading} section.")
         if "templates/剧本正文.md" not in p6_text:
             errors.append("P6产物契约 must identify the screenplay-body template.")
+        if "[剧本格式规范](剧本格式规范.md)" not in p6_text:
+            errors.append("P6 method must link directly to references/剧本格式规范.md.")
 
     screenplay_template = skill_root / "templates" / "剧本正文.md"
     if not screenplay_template.is_file():
@@ -253,30 +269,80 @@ def validate(skill_root: Path) -> list[str]:
                     f"Screenplay-body template is missing required structure: {required_content}"
                 )
 
+    character_template = skill_root / "templates" / "人物档案.md"
+    if character_template.is_file() and "人物档案 ID（P4-CHAR-{CHAR_ID}" not in character_template.read_text(encoding="utf-8-sig"):
+        errors.append("Character-profile template must require a stable P4-CHAR artifact ID.")
+
     for stage in range(8):
         if not re.search(rf"(?m)^\|\s*P{stage}\s*\|", skill_text):
             errors.append(f"SKILL.md stage control table is missing P{stage}.")
     if "交接/完成条件" not in skill_text or "默认产物路径" not in skill_text:
         errors.append("SKILL.md control table must include handoff criteria and output paths.")
+    control_heading = "## 纵向阶段 × 横向产物总控"
+    control_start = skill_text.find(control_heading)
+    control_end = skill_text.find("\n## 横向职责层级", control_start)
+    if control_start < 0 or control_end < 0:
+        errors.append("SKILL.md is missing the longitudinal stage control table.")
+        control_table_text = ""
+    else:
+        control_table_text = skill_text[control_start:control_end]
     control_rows = [
         line
-        for line in skill_text.splitlines()
+        for line in control_table_text.splitlines()
         if re.match(r"^\|\s*(?:P[0-7]|Finalize)\s*\|", line)
     ]
     for row in control_rows:
         columns = table_cells(row)
-        if len(columns) != 7:
-            errors.append(f"SKILL.md control row must have seven columns: {row[:60]}")
-        elif not columns[5] or not columns[6]:
-            errors.append(f"SKILL.md control row is missing its output path: {row[:60]}")
+        if len(columns) != 8:
+            errors.append(f"SKILL.md control row must have eight columns: {row[:60]}")
+        elif not columns[5] or not columns[6] or not columns[7]:
+            errors.append(f"SKILL.md control row is missing its output path or template route: {row[:60]}")
         elif columns[0] in CONTROL_INPUTS:
             for input_id in CONTROL_INPUTS[columns[0]]:
                 if input_id not in columns[2]:
                     errors.append(
                         f"SKILL.md {columns[0]} input route is missing {input_id}."
                     )
+        if len(columns) == 8 and columns[0] in PHASE_TEMPLATES:
+            phase_file = "Finalize-定稿归档.md" if columns[0] == "Finalize" else next(
+                (name for name in EXPECTED_STAGES if name.startswith(columns[0] + "-")), ""
+            )
+            phase_path = skill_root / "references" / phase_file
+            phase_text = phase_path.read_text(encoding="utf-8-sig") if phase_path.is_file() else ""
+            for template_name in PHASE_TEMPLATES[columns[0]]:
+                if template_name not in columns[7]:
+                    errors.append(f"SKILL.md {columns[0]} template route is missing {template_name}.")
+                if template_name not in phase_text:
+                    errors.append(f"{phase_file} must reference its {template_name} template.")
     if len(control_rows) != 9:
         errors.append("SKILL.md control table must contain P0-P7 and one Finalize row.")
+
+    gate_heading = "## 项目创作时的阶段闸门与用户确认"
+    gate_start = skill_text.find(gate_heading)
+    gate_end = skill_text.find("\n## 阶段瞄点", gate_start)
+    if gate_start < 0 or gate_end < 0:
+        errors.append("SKILL.md is missing the project-production stage-gate section.")
+        gate_text = ""
+    else:
+        gate_text = skill_text[gate_start:gate_end]
+    for checkpoint in ("开始前", "进入正文前", "创作中", "审稿与定稿"):
+        if checkpoint not in gate_text:
+            errors.append(f"Project-production confirmation points are missing {checkpoint}.")
+    if "不另设闸门状态枚举" not in gate_text:
+        errors.append("Project-production guidance must avoid a separate gate-state taxonomy.")
+    developer_readme = skill_root / "README.md"
+    if not developer_readme.is_file():
+        errors.append("Missing developer documentation: README.md")
+    else:
+        readme_text = developer_readme.read_text(encoding="utf-8-sig")
+        if "python scripts/validate_skill.py" not in readme_text:
+            errors.append("README.md must document the skill-package validation command.")
+        if "它不检查用户项目" not in readme_text:
+            errors.append("README.md must distinguish package validation from project content review.")
+    if not (skill_root / "scripts" / "validate_project.py").is_file():
+        errors.append("Missing project-time stage validator: scripts/validate_project.py")
+    if "scripts/validate_project.py" not in skill_text:
+        errors.append("SKILL.md must route file-based stage gates through the project validator.")
 
     if directory_text:
         mapped_paths: dict[str, str] = {}
@@ -290,7 +356,7 @@ def validate(skill_root: Path) -> list[str]:
 
         for row in control_rows:
             columns = table_cells(row)
-            if len(columns) != 7:
+            if len(columns) != 8:
                 continue
             label = columns[0]
             path_cell = columns[6].replace(chr(96), "")
@@ -343,11 +409,11 @@ def main() -> int:
             print(f"- {error}")
         return 1
 
-    print(f"Skill validation passed: {skill_root}")
+    print(f"Skill-package validation passed: {skill_root}")
     print(
-        "Checked frontmatter fields, P0-P7 input contracts and control rows, "
+        "Checked skill-definition frontmatter, stage/input contracts, project confirmation points, "
         "index/source locator schemas, artifact directories and path rows, "
-        "P6 method sections, required references, Markdown links, and templates."
+        "P6 method sections, local references, and templates. This does not validate project screenplay content."
     )
     return 0
 
