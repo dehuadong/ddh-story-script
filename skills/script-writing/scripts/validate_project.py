@@ -55,8 +55,8 @@ OPTIONAL_INPUTS = {
 HEADINGS = {
     "P1": ("核心故事/创作种子", "人物与关系", "事件与因果", "信息分层"),
     "P2": ("必须保留", "允许调整", "禁止改变", "待作者确认"),
-    "P3": ("核心因果链", "人物行动与弧光", "关系变化", "信息揭示顺序"),
-    "P4": ("故事全文梗概（从开端写到结局）", "宏观阶段与关键转折", "人物命运与关系弧", "高潮与结局兑现"),
+    "P3": ("核心因果链", "人物行动与弧光", "关系变化", "信息揭示顺序", "方向约束与待确认项"),
+    "P4": ("本次覆盖范围故事梗概（从范围开端到对应结局/阶段落点）", "宏观阶段与事件状态账", "人物命运与关系弧", "世界规则与代价", "信息边界与揭示计划", "高潮与结局兑现"),
     "P5": ("剧情推进", "人物变化与连续性", "暂定假设/待确认"),
     "P6": (),
     "P7": ("总体判断", "应保留的有效内容", "尚未核实/未解决事项"),
@@ -169,7 +169,7 @@ def require_approved(artifacts: list[Artifact], context: str, errors: list[str])
 
 def required_fields(text: str, labels: tuple[str, ...], context: str, errors: list[str]) -> None:
     for label in labels:
-        match = re.search(rf"(?m)^\s*-\s*{re.escape(label)}\s*[：:]\s*(.*?)\s*$", text)
+        match = re.search(rf"(?m)^\s*-\s*{re.escape(label)}(?:（[^）]*）)?\s*[：:]\s*(.*?)\s*$", text)
         if not match or not match.group(1).strip() or match.group(1).strip() in {"填写", "待填写", "..."}:
             errors.append(f"{context} 缺少已填写字段：{label}")
 
@@ -191,19 +191,75 @@ def check_document(root: Path, stage: str, artifact: Artifact, path: Path,
             errors.append(f"{context} 文档状态 {doc_state.group(1).upper()} 与索引状态 {index_state} 不一致。")
 
     if stage == "P0":
-        required_fields(text, ("项目名/暂定名", "稿型", "原创/改编/续写/修订", "语言与格式", "交付范围"), context, errors)
+        required_fields(text, (
+            "项目名/暂定名", "媒介与制作规格", "分集叙事关系", "写作工作单元", "原创/改编/续写/修订",
+            "故事/原作总体边界与完成状态", "当前实际可用输入范围",
+            "本项目创作/改编覆盖范围", "作品与系列收束目标",
+            "当前剧本交付范围", "用户期望集数/单元数及性质",
+            "P5 内容拆分后统计的实际集数/单元数、单集时长与总时长",
+            "短剧单集目标时长/允许区间", "语言与格式",
+        ), context, errors)
+    elif stage == "P1":
+        required_fields(text, (
+            "分析范围与依据", "原作/故事总体边界与完成状态",
+            "已覆盖材料", "未覆盖部分", "本项目拟覆盖范围",
+        ), context, errors)
+    elif stage == "P2":
+        required_fields(text, (
+            "本项目覆盖范围与收束位置（全篇/指定卷章/阶段故事；与原作全貌的关系）",
+            "用户期望单元数及性质（硬性要求/目标/参考/未指定；待 P5 按内容拆分后统计实际数）",
+        ), context, errors)
+    elif stage == "P3":
+        required_fields(text, (
+            "本方案覆盖范围（独立全篇/指定卷章或素材片段/系列阶段/待确认）",
+            "结尾性质（独立完结/本卷或本季阶段结局/全系列终局/开放延续/待确认）",
+        ), context, errors)
+    elif stage == "P4":
+        required_fields(text, (
+            "本纲覆盖范围（全篇/指定卷章/季或系列阶段）",
+            "收束位置及其与全系列终局的关系",
+        ), context, errors)
     elif stage == "P6":
         check_screenplay_format(text, context, errors)
         spec = registry.get("P0-SPEC")
         spec_path = resolve_artifact(root, spec) if spec else None
         spec_text = spec_path.read_text(encoding="utf-8-sig") if spec_path and spec_path.is_file() else ""
-        if re.search(r"(?m)^\s*-\s*稿型\s*[：:].*(?:短剧|红果)", spec_text):
+        target_seconds = None
+        unit_match = re.fullmatch(r"P6-SCRIPT-(.+)", artifact.artifact_id)
+        if unit_match:
+            p5 = registry.get(f"P5-UNIT-{unit_match.group(1)}")
+            p5_path = resolve_artifact(root, p5) if p5 else None
+            if p5_path and p5_path.is_file():
+                duration_match = re.search(
+                    r"(?m)^\s*-\s*本单元目标时长/篇幅\s*[：:]\s*([^\n]+)",
+                    p5_path.read_text(encoding="utf-8-sig"),
+                )
+                if duration_match:
+                    duration_value = duration_match.group(1)
+                    duration_numbers = (
+                        [int(value) for value in re.findall(r"\d+", duration_value)]
+                        if "秒" in duration_value else []
+                    )
+                    if duration_numbers:
+                        target_seconds = sum(duration_numbers[:2]) // min(len(duration_numbers), 2)
+        report_p6_metrics(text, spec_text, context, target_seconds, errors)
+        medium_match = re.search(
+            r"(?m)^\s*-\s*媒介与制作规格(?:（[^）]*）)?\s*[：:]\s*(.*?)\s*$",
+            spec_text,
+        )
+        if medium_match and re.search(r"短剧|红果", medium_match.group(1)):
             check_short_drama_script(text, spec_text, context, errors)
     elif is_narrative_ledger:
         check_narrative_ledger(text, context, errors)
     elif stage == "P5":
         required_fields(text, (
+            "媒介/制作规格",
+            "分集叙事关系",
             "稳定单元 ID",
+            "本单元目标时长/篇幅",
+            "时长估算（对白朗读 / 动作反应 / 空间信息 / 情绪停顿与转场；估算依据）",
+            "主事件 ID（PRIMARY_EVENT；其他引用标 CALLBACK）",
+            "对应 ARC-ID / INFO-ID / RULE-ID / ADP-ID / N-H-FB-O ID",
             "对应总纲位置/锚点（P4-OUTLINE）",
             "一句话复述（谁要做什么，遇到什么，于是如何改变做法，结果怎样）",
             "本单元人物档案 ID（列出本单元会出场且已建档的角色；无则写“无”）",
@@ -301,6 +357,93 @@ def check_narrative_ledger(text: str, context: str, errors: list[str]) -> None:
                 errors.append(f"{context} {row[0]} 引用了不存在的叙事事项 ID：{linked_id}")
 
 
+def report_p6_metrics(text: str, spec_text: str, context: str,
+                      target_seconds: int | None, errors: list[str]) -> None:
+    """Report text facts and optional project-calibrated speech timing; never infer full runtime."""
+    body_match = re.search(r"(?m)^##\s*剧本正文\s*$", text)
+    body = text[body_match.end():] if body_match else text
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL)
+    visible = re.sub(r"(?m)^#{1,6}\s*", "", body)
+    char_count = len(re.sub(r"\s+", "", visible))
+    dialogue_pattern = re.compile(
+        r"^\s*(?:\[(?:VO|OS)\]\s*)?([^△\s#：:][^：:\n]{0,24})[：:]\s*(.+?)\s*$"
+    )
+    dialogue_chars = 0
+    for line in body.splitlines():
+        match = dialogue_pattern.match(line)
+        if not match or match.group(1).strip() in {"人物", "字幕", "屏幕文字", "信上写着"}:
+            continue
+        dialogue_chars += len(re.sub(r"\s+", "", match.group(2)))
+
+    rate_field = re.search(
+        r"(?m)^\s*-\s*对白估时参考语速（[^）]*）\s*[：:]\s*([^\n]*)",
+        spec_text,
+    )
+    rate_text = rate_field.group(1).strip() if rate_field else ""
+    rates: list[float] = []
+    if rate_text and rate_text not in {"未设置", "不估", "无"}:
+        rates = [float(value) for value in re.findall(r"\d+(?:\.\d+)?", rate_text)]
+        if not rates or any(value <= 0 for value in rates) or len(rates) > 2:
+            errors.append(
+                f"P6-V-METRIC {context} 项目语速字段无法解析：{rate_text!r}；留空或填正数/正数范围。"
+            )
+            rates = []
+
+    if rates:
+        slow_rate, fast_rate = min(rates), max(rates)
+        speech_min = dialogue_chars / fast_rate
+        speech_max = dialogue_chars / slow_rate
+        estimate = f"对白纯朗读约 {speech_min:.0f}–{speech_max:.0f} 秒（项目语速 {slow_rate:g}–{fast_rate:g} 字/秒）"
+        if target_seconds and speech_min > target_seconds:
+            print(
+                f"[WARN] P6-V-METRIC {context} 对白纯朗读下限约 {speech_min:.0f} 秒，已超过 P5 目标 {target_seconds} 秒；"
+                "这是复核提示，不判定成片时长。"
+            )
+    else:
+        estimate = "项目未登记语速，不换算对白秒数"
+
+    target_note = f"；P5目标 {target_seconds} 秒" if target_seconds else "；未登记本单元目标时长"
+    print(
+        f"P6-V-METRIC {context}：正文 {char_count} 字、对白 {dialogue_chars} 字；{estimate}{target_note}。"
+        "不含/不推算动作、反应、空间、停顿、理解与转场时间。"
+    )
+
+    max_run = 0
+    run = 0
+    for line in body.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("<!--"):
+            continue
+        if dialogue_pattern.match(line):
+            run += 1
+            max_run = max(max_run, run)
+        elif stripped.startswith("△"):
+            run = 0
+        elif re.match(r"^(?:EP\d{2}|U\d{3})-SC\d{3}\b", stripped):
+            run = 0
+        elif stripped.startswith("人物：") or stripped.startswith("##"):
+            run = 0
+        else:
+            run = 0
+    if max_run > 6:
+        print(
+            f"[WARN] P6-V-DIALOGUE {context} 检出连续 {max_run} 行对白且无动作行；"
+            "请复核是否有意保持静态交锋、对白策略变化或表演节拍，不要求机械插动作。"
+        )
+
+    for line in body.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("△") or "接过" not in stripped:
+            continue
+        has_source = bool(re.search(r"从[^，。；]{1,24}(?:手里|手中|桌上|地上|柜台上)", stripped))
+        has_giver = bool(re.search(r"[^，。；]{1,16}(?:递给|交给|递过来)", stripped))
+        if not (has_source or has_giver):
+            print(
+                f"[WARN] P6-V-PROP {context} 道具动作未在本句定位交接来源：{stripped[:60]}；"
+                "请复核上下文，若前文已交代则无需改写。"
+            )
+
+
 def check_short_drama_script(text: str, spec_text: str, context: str, errors: list[str]) -> None:
     scene_range = re.search(r"(?m)^\s*-\s*短剧单集场数（默认 2–4；覆盖时填写范围，如 3–5）\s*[：:]\s*(.*?)\s*$", spec_text)
     min_scenes, max_scenes = 2, 4
@@ -343,18 +486,18 @@ def check_short_drama_script(text: str, spec_text: str, context: str, errors: li
         scene_count = len(scene_headers)
         episode_name = title.strip() or context
         if not min_scenes <= scene_count <= max_scenes:
-            errors.append(f"{context} {episode_name} 场次数为 {scene_count}，规格要求每集 {min_scenes}–{max_scenes} 场。")
+            errors.append(f"P6-V-HARD {context} {episode_name} 场次数为 {scene_count}，规格要求每集 {min_scenes}–{max_scenes} 场。")
         for scene in scene_headers:
             after_header = episode_body[scene.end():].lstrip("\r\n")
             next_line = after_header.splitlines()[0].strip() if after_header.splitlines() else ""
             if not next_line.startswith("人物："):
-                errors.append(f"{context} 场景 {scene.group('id')} 场景头后必须紧接人物表：人物：…")
+                errors.append(f"P6-V-HARD {context} 场景 {scene.group('id')} 场景头后必须紧接人物表：人物：…")
             if not scene.group("location").strip() or not scene.group("time").strip():
-                errors.append(f"{context} 场景 {scene.group('id')} 地点或时间字段为空。")
+                errors.append(f"P6-V-HARD {context} 场景 {scene.group('id')} 地点或时间字段为空。")
         visible = re.sub(r"(?m)^#{1,6}\s*", "", episode_body)
         char_count = len(re.sub(r"\s+", "", visible))
         if char_count > char_limit:
-            errors.append(f"{context} {episode_name} 正文计 {char_count} 字，超过规格上限 {char_limit} 字。")
+            errors.append(f"P6-V-HARD {context} {episode_name} 正文计 {char_count} 字，超过规格上限 {char_limit} 字。")
 
 
 def check_screenplay_format(text: str, context: str, errors: list[str]) -> None:
@@ -368,20 +511,20 @@ def check_screenplay_format(text: str, context: str, errors: list[str]) -> None:
     )
     scene_headers = list(scene_pattern.finditer(body))
     if not scene_headers:
-        errors.append(f"{context} 缺少符合规范的场景头：EP01-SC001 <地点> <时间> <内/外>。")
+        errors.append(f"P6-V-HARD {context} 缺少符合规范的场景头：EP01-SC001 <地点> <时间> <内/外>。")
     seen_ids: set[str] = set()
     for scene in scene_headers:
         scene_id = scene.group("id")
         if scene_id in seen_ids:
-            errors.append(f"{context} 场景编号重复：{scene_id}")
+            errors.append(f"P6-V-HARD {context} 场景编号重复：{scene_id}")
         seen_ids.add(scene_id)
         heading = re.search(r"(?m)^##\s*((?:EP\d{2})|(?:U\d{3}))\s+.+$", body[:scene.start()])
         if heading and not scene_id.startswith(heading.group(1) + "-"):
-            errors.append(f"{context} 场景编号 {scene_id} 与所属单元 {heading.group(1)} 不一致。")
+            errors.append(f"P6-V-HARD {context} 场景编号 {scene_id} 与所属单元 {heading.group(1)} 不一致。")
         after_header = body[scene.end():].lstrip("\r\n")
         next_line = after_header.splitlines()[0].strip() if after_header.splitlines() else ""
         if not next_line.startswith("人物："):
-            errors.append(f"{context} 场景 {scene_id} 场景头后必须紧接人物表：人物：…")
+            errors.append(f"P6-V-HARD {context} 场景 {scene_id} 场景头后必须紧接人物表：人物：…")
     check_scene_layout(body, scene_pattern, context, errors)
 
 
@@ -404,7 +547,7 @@ def check_scene_layout(body: str, scene_pattern: re.Pattern[str], context: str,
             continue
         if dialogue_pattern.fullmatch(content) or special_pattern.fullmatch(content):
             continue
-        errors.append(f"{context} 有不符合格式的段落（动作须以 △ 起行；对白须写为‘人物名：对白’）：{content[:40]}")
+        errors.append(f"P6-V-HARD {context} 有不符合格式的段落（动作须以 △ 起行；对白须写为‘人物名：对白’）：{content[:40]}")
 
 
 def validate(root: Path, stage: str, phase: str, index_name: str, unit: str | None) -> list[str]:
@@ -468,6 +611,20 @@ def validate(root: Path, stage: str, phase: str, index_name: str, unit: str | No
                 check_character_document(root, artifact, artifact.artifact_id, "检查 P4 人物档案", errors)
         if phase == "handoff" and stage in APPROVAL_REQUIRED:
             require_approved(outputs, f"交接 {stage}", errors)
+        if phase == "handoff" and stage == "P5":
+            index_text = index_path.read_text(encoding="utf-8-sig") if index_path.is_file() else ""
+            stats_match = re.search(
+                r"(?m)^\s*-\s*P5 拆分统计（覆盖范围、实际单元数、单集/单元时长估算、总时长）\s*[：:]\s*(.*?)\s*$",
+                index_text,
+            )
+            if not stats_match or not stats_match.group(1).strip() or stats_match.group(1).strip() in {"待 P5 拆分后统计", "待统计", "待填写"}:
+                errors.append("交接 P5 前须在项目索引填写本次覆盖范围的实际单元数与时长统计；材料不完整时可填暂估并注明依据和不确定范围。")
+            decision_match = re.search(
+                r"(?m)^\s*-\s*P5 规格对照与作者决定（无冲突写“无”；有冲突记录差异与作者选择）\s*[：:]\s*(.*?)\s*$",
+                index_text,
+            )
+            if not decision_match or not decision_match.group(1).strip() or decision_match.group(1).strip() in {"待 P5 拆分后确认", "待确认", "待填写"}:
+                errors.append("交接 P5 前须记录制作规格与故事拆分的对照结果；如有硬性冲突，先登记作者决定。")
         if phase == "handoff" and stage == "P4":
             require_approved(row_matches(registry, "P4-CHAR-*"), "交接 P4 人物档案", errors)
         if phase == "handoff" and stage in FINAL_REQUIRED:

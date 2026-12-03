@@ -56,6 +56,16 @@ OUTPUT_CONTRACTS = {
     "P6-剧本创作.md": ("P6-SCRIPT-WHOLE", "P6-SCRIPT-{UNIT_ID}"),
     "P7-审稿修订.md": ("P7-REVIEW-{SCOPE}-{VERSION}",),
 }
+PHASE_LAYERS = {
+    "P0-立项与素材.md": ("L1", "L2", "L3", "L4", "L5"),
+    "P1-素材分析.md": ("L1", "L2", "L0", "L6"),
+    "P2-创作定位与改编.md": ("L1", "L2", "L3", "L4", "L0", "L6"),
+    "P3-故事构建.md": ("L1", "L2", "L0", "L6"),
+    "P4-故事总纲.md": ("L2", "L4", "L0", "L6"),
+    "P5-单元规划.md": ("L2", "L3", "L4", "L0", "L6"),
+    "P6-剧本创作.md": ("L1", "L2", "L3", "L4", "L5"),
+    "P7-审稿修订.md": ("L0", "L2", "L3", "L4", "L5", "L6"),
+}
 CONTROL_INPUTS = {
     "P0": ("CHAT-REQUEST", "PROJECT-INDEX"),
     "P1": ("P0-SPEC", "P0-SOURCES", "SRC-{SOURCE_ID}"),
@@ -132,6 +142,10 @@ def validate(skill_root: Path) -> list[str]:
             errors.append(f"{stage_file} is missing a handoff/completion section.")
         if not re.search(r"(?m)^###\s+输入定位契约\s*$", stage_text):
             errors.append(f"{stage_file} is missing its input locator contract.")
+        stage_code = stage_file.split("-", 1)[0]
+        for layer in PHASE_LAYERS[stage_file]:
+            if not re.search(rf"(?m)^###\s+{stage_code}-{layer}｜", stage_text):
+                errors.append(f"{stage_file} is missing its stage-local {stage_code}-{layer} route.")
         for input_id in INPUT_CONTRACTS.get(stage_file, ()):
             if input_id not in stage_text:
                 errors.append(f"{stage_file} input contract is missing {input_id}.")
@@ -211,6 +225,12 @@ def validate(skill_root: Path) -> list[str]:
             "当前阶段（P0–P7）",
             "本轮目标产物 ID",
             "下一步",
+            "原作/故事总体边界与完成状态",
+            "当前可用素材范围 / 本项目改编覆盖范围",
+            "作品/系列收束目标",
+            "用户期望单元数及性质（硬性要求/目标/参考/未指定）",
+            "P5 拆分统计（覆盖范围、实际单元数、单集/单元时长估算、总时长）",
+            "P5 规格对照与作者决定（无冲突写“无”；有冲突记录差异与作者选择）",
             "产物 ID",
             "权威路径/链接",
             "适用范围",
@@ -263,27 +283,29 @@ def validate(skill_root: Path) -> list[str]:
     p6_file = skill_root / "references" / "P6-剧本创作.md"
     if p6_file.is_file():
         p6_text = p6_file.read_text(encoding="utf-8-sig")
-        for required_heading in (
-            "写作前：锁定本次范围",
-            "场景设计：从单元变化落实到现场",
-            "场面写作：把故事变成可感知的行动",
-            "篇幅、分集与制作约束",
-            "修订与连续性",
+        for layer in ("L1", "L2", "L3", "L4", "L5"):
+            if not re.search(rf"(?m)^###\s+P6-{layer}｜", p6_text):
+                errors.append(f"P6 method is missing its P6-{layer} route.")
+        for marker in (
+            "P6-M-COM", "P6-F-SHORT", "P6-F-FILM", "P6-EPISODE",
+            "P6-C-SCENE", "P6-C-DIALOGUE", "P6-C-TIMING", "P6-C-CONTINUITY",
+            "P6-V-MACHINE", "P6-V-READ", "P6-V-HARD", "P6-V-METRIC",
+            "P6-V-DIALOGUE", "P6-V-PROP",
         ):
-            if not re.search(rf"(?m)^###\s+{re.escape(required_heading)}\s*$", p6_text):
-                errors.append(f"P6 method is missing the {required_heading} section.")
+            if marker not in p6_text:
+                errors.append(f"P6 method is missing its stable method/check marker: {marker}.")
         if "templates/剧本正文.md" not in p6_text:
             errors.append("P6产物契约 must identify the screenplay-body template.")
         if "[剧本格式规范](剧本格式规范.md)" not in p6_text:
             errors.append("P6 method must link to references/剧本格式规范.md.")
         if "[剧本正文骨架](../templates/剧本正文.md)" not in p6_text:
             errors.append("P6 method must link separately to templates/剧本正文.md.")
-        for required_rule in ("2–4 场", "1200 字", "60–180 秒", "默认约 90 秒", "完整故事单元优先", "人物选择和情绪兑现", "最终影片的连续段落", "退出条件"):
+        for required_rule in ("2–4 场", "1200 字", "60–180 秒", "默认约 90 秒", "完整故事单元优先", "人物选择和情绪兑现", "连续制作段落", "对白占比或台词行数", "P5-UNIT-{UNIT_ID}"):
             if required_rule not in p6_text:
                 errors.append(f"P6 method is missing the short-drama/unit rule: {required_rule}.")
-        for required_rule in ("按用户要求修订已有剧本", "交代来源/去向", "辨识人物声音"):
+        for required_rule in ("动作行写“接过”但本句未定位来源", "人物此刻想做什么", "项目未提供实测/作者指定的对白语速", "只报告正文与对白字符数", "平台短剧可与任一分集关系组合"):
             if required_rule not in p6_text:
-                errors.append(f"P6 method is missing the revision/continuity rule: {required_rule}.")
+                errors.append(f"P6 method is missing the timing/form/continuity rule: {required_rule}.")
 
     screenplay_template = skill_root / "templates" / "剧本正文.md"
     if not screenplay_template.is_file():
@@ -312,14 +334,21 @@ def validate(skill_root: Path) -> list[str]:
     project_spec_template = skill_root / "templates" / "项目规格卡.md"
     if project_spec_template.is_file():
         spec_text = project_spec_template.read_text(encoding="utf-8-sig")
-        for required_field in ("最终作品形态", "写作与交付单元", "短剧单集场数", "短剧单集正文上限"):
+        for required_field in (
+            "媒介与制作规格", "分集叙事关系", "写作工作单元",
+            "故事/原作总体边界与完成状态", "当前实际可用输入范围",
+            "本项目创作/改编覆盖范围", "作品与系列收束目标",
+            "当前剧本交付范围", "用户期望集数/单元数及性质",
+            "P5 内容拆分后统计的实际集数/单元数、单集时长与总时长",
+            "短剧单集场数", "短剧单集正文上限", "短剧单集目标时长/允许区间",
+        ):
             if required_field not in spec_text:
                 errors.append(f"Project-spec template is missing the production-shape field: {required_field}.")
 
     unit_template = skill_root / "templates" / "单元大纲.md"
     if unit_template.is_file():
         unit_text = unit_template.read_text(encoding="utf-8-sig")
-        for required_field in ("单元性质", "单元在最终作品中的功能", "事件处理", "一句话复述", "本单元局部结果/情绪兑现"):
+        for required_field in ("媒介/制作规格", "分集叙事关系", "本单元目标时长/篇幅", "时长估算", "主事件 ID", "对应 ARC-ID", "单元在最终作品中的功能", "事件处理", "一句话复述", "本单元局部结果/情绪兑现"):
             if required_field not in unit_text:
                 errors.append(f"Unit-outline template is missing the unit-role field: {required_field}.")
 
@@ -330,6 +359,20 @@ def validate(skill_root: Path) -> list[str]:
             if required_field not in character_text:
                 errors.append(f"Character-profile template is missing the character-arc/voice field: {required_field}.")
 
+    story_template = skill_root / "templates" / "故事方案.md"
+    if story_template.is_file():
+        story_text = story_template.read_text(encoding="utf-8-sig")
+        for required_section in ("核心因果链", "人物行动与弧光", "方向约束与待确认项"):
+            if required_section not in story_text:
+                errors.append(f"Story-plan template is missing its scope section: {required_section}.")
+
+    outline_template = skill_root / "templates" / "故事总纲.md"
+    if outline_template.is_file():
+        outline_text = outline_template.read_text(encoding="utf-8-sig")
+        for required_section in ("宏观阶段与事件状态账", "世界规则与代价", "人物命运与关系弧", "信息边界与揭示计划"):
+            if required_section not in outline_text:
+                errors.append(f"Story-outline template is missing its P4 baseline section: {required_section}.")
+
     for stage in range(8):
         if not re.search(rf"(?m)^\|\s*P{stage}\s*\|", skill_text):
             errors.append(f"SKILL.md stage control table is missing P{stage}.")
@@ -337,7 +380,7 @@ def validate(skill_root: Path) -> list[str]:
         errors.append("SKILL.md control table must include handoff criteria and output paths.")
     control_heading = "## 纵向阶段 × 横向产物总控"
     control_start = skill_text.find(control_heading)
-    control_end = skill_text.find("\n## 横向职责层级", control_start)
+    control_end = skill_text.find("\n## P/L 瞄点：阶段与作品轴", control_start)
     if control_start < 0 or control_end < 0:
         errors.append("SKILL.md is missing the longitudinal stage control table.")
         control_table_text = ""
