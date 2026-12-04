@@ -38,6 +38,7 @@ APPROVED_INPUTS = {
     "P4": ("P3-STORY",),
     "P5": ("P4-OUTLINE",),
     "P6": ("P5-UNIT-*",),
+    "P7": ("P5-UNIT-*",),
 }
 OUTPUTS = {
     "P0": ("P0-SPEC",),
@@ -597,6 +598,7 @@ def check_document(root: Path, stage: str, artifact: Artifact, path: Path,
             "媒介/制作规格",
             "分集叙事关系",
             "稳定单元 ID",
+            "本单元计划场数（平台短剧每集 2–4 场；这里只记场数，不要求逐场拆写）",
             "本单元目标时长/篇幅",
             "时长估算（对白朗读 / 动作反应 / 空间信息 / 情绪停顿与转场；估算依据）",
             "主事件 ID（PRIMARY_EVENT；其他引用标 CALLBACK）",
@@ -605,6 +607,15 @@ def check_document(root: Path, stage: str, artifact: Artifact, path: Path,
             "一句话复述（谁要做什么，遇到什么，于是如何改变做法，结果怎样）",
             "本单元人物档案 ID（列出本单元会出场且已建档的角色；无则写“无”）",
         ), context, errors)
+        medium_field = re.search(r"(?m)^\s*-\s*媒介/制作规格(?:（[^）]*）)?\s*[：:：]\s*(.*?)\s*$", text)
+        scene_count_field = re.search(
+            r"(?m)^\s*-\s*本单元计划场数（平台短剧每集 2–4 场；这里只记场数，不要求逐场拆写）\s*[：:：]\s*(.*?)\s*$",
+            text,
+        )
+        if medium_field and re.search(r"短剧|红果", medium_field.group(1)) and scene_count_field:
+            numbers = re.findall(r"\d+", scene_count_field.group(1))
+            if not numbers or not 2 <= int(numbers[0]) <= 4:
+                errors.append(f"{context} 平台短剧的 P5 计划场数须为 2–4 场；这里只校验场数，不要求拆写场面。")
         unit_field = re.search(r"(?m)^\s*-\s*稳定单元 ID\s*[：:]\s*(\S.*?)\s*$", text)
         if unit_field and unit_field.group(1).strip() != artifact.artifact_id:
             errors.append(f"{context} 文档中的单元 ID 与索引不一致：{unit_field.group(1).strip()}")
@@ -786,15 +797,9 @@ def report_p6_metrics(text: str, spec_text: str, context: str,
 
 
 def check_short_drama_script(text: str, spec_text: str, context: str, errors: list[str]) -> None:
-    scene_range = re.search(r"(?m)^\s*-\s*短剧单集场数（默认 2–4；覆盖时填写范围，如 3–5）\s*[：:]\s*(.*?)\s*$", spec_text)
     min_scenes, max_scenes = 2, 4
-    if scene_range and scene_range.group(1).strip():
-        numbers = re.findall(r"\d+", scene_range.group(1))
-        if len(numbers) >= 2:
-            min_scenes, max_scenes = int(numbers[0]), int(numbers[1])
-
-    length_field = re.search(r"(?m)^\s*-\s*短剧单集正文上限（默认 1200 字；覆盖时填写数字）\s*[：:]\s*(.*?)\s*$", spec_text)
-    char_limit = 1200
+    length_field = re.search(r"(?m)^\s*-\s*短剧单集正文上限（仅用户/平台/项目明确要求时填写，未指定则留空）\s*[：:]\s*(.*?)\s*$", spec_text)
+    char_limit = None
     if length_field and length_field.group(1).strip():
         number = re.search(r"\d+", length_field.group(1))
         if number:
@@ -837,7 +842,7 @@ def check_short_drama_script(text: str, spec_text: str, context: str, errors: li
                 errors.append(f"P6-V-HARD {context} 场景 {scene.group('id')} 地点或时间字段为空。")
         visible = re.sub(r"(?m)^#{1,6}\s*", "", episode_body)
         char_count = len(re.sub(r"\s+", "", visible))
-        if char_count > char_limit:
+        if char_limit is not None and char_count > char_limit:
             errors.append(f"P6-V-HARD {context} {episode_name} 正文计 {char_count} 字，超过规格上限 {char_limit} 字。")
 
 

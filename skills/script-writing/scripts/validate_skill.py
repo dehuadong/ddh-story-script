@@ -414,10 +414,10 @@ def validate(skill_root: Path) -> list[str]:
             errors.append("P6 method must link to references/剧本格式规范.md.")
         if "[剧本正文骨架](../templates/剧本正文.md)" not in p6_text:
             errors.append("P6 method must link separately to templates/剧本正文.md.")
-        for required_rule in ("P0-SPEC", "P5-UNIT-{UNIT_ID}", "依 P5 已规划的场景功能", "不改变上游已确认的单元功能"):
+        for required_rule in ("P0-SPEC", "P5-UNIT-{UNIT_ID}", "P5 交代故事边界、关键事件及其因果，不规定戏必须怎样演", "人物当下的处境、所求和关系", "没有提供的具体事实保持未知", "P6-V-READ` 作者自检和朗读/排演复核已完成", "不代表情节符合细纲"):
             if required_rule not in p6_text:
-                errors.append(f"P6 method is missing the outline-realization contract: {required_rule}.")
-        for required_rule in ("动作行写“接过”但本句未定位来源", "人物此刻想做什么", "项目未提供实测/作者指定的对白语速", "只报告正文与对白字符数"):
+                errors.append(f"P6 method is missing the creative-first drafting contract: {required_rule}.")
+        for required_rule in ("动作行写“接过”但本句未定位来源", "不机械写齐每一环", "项目未提供实测/作者指定的对白语速", "只报告正文与对白字符数"):
             if required_rule not in p6_text:
                 errors.append(f"P6 method is missing the timing/form/continuity rule: {required_rule}.")
         for required_rule in ("行动链与人物反应", "情绪与可执行表演", "空间与道具连续", "节奏、视听依据与取舍"):
@@ -427,6 +427,15 @@ def validate(skill_root: Path) -> list[str]:
             errors.append("P6 must not branch writing methods by medium form or episode relation.")
         if re.search(r"(?m)^## 路由轴$|^### P6-L[1-5]｜", p6_text):
             errors.append("P6 must consume the project routes already resolved by P0/P5.")
+
+    p7_file = skill_root / "references" / "P7-审稿修订.md"
+    if p7_file.is_file():
+        p7_text = p7_file.read_text(encoding="utf-8-sig")
+        for required_rule in ("当前批准版 `P5-UNIT-{UNIT_ID}`", "核对事件是否落实", "因果顺序", "人物是否有鲜明、连贯的欲望与反应", "对白是否像人物在具体处境中的交流", "总体判断注明细纲符合性结论"):
+            if required_rule not in p7_text:
+                errors.append(f"P7 review is missing its independent outline-compliance rule: {required_rule}.")
+        if "P5-UNIT-*" not in project_contracts.APPROVED_INPUTS.get("P7", ()):
+            errors.append("Project-time P7 validation must require an approved P5 unit outline.")
 
     screenplay_template = skill_root / "templates" / "剧本正文.md"
     if not screenplay_template.is_file():
@@ -464,7 +473,7 @@ def validate(skill_root: Path) -> list[str]:
             "本项目创作/改编覆盖范围", "作品与系列收束目标",
             "当前剧本交付范围", "用户期望集数/单元数及性质",
             "P5 内容拆分后统计的实际集数/单元数、单集时长与总时长",
-            "短剧单集场数", "短剧单集正文上限", "短剧单集目标时长/允许区间",
+            "短剧单集正文上限", "短剧单集目标时长/允许区间",
         ):
             if required_field not in spec_text:
                 errors.append(f"Project-spec template is missing the production-shape field: {required_field}.")
@@ -472,7 +481,7 @@ def validate(skill_root: Path) -> list[str]:
     unit_template = skill_root / "templates" / "单元大纲.md"
     if unit_template.is_file():
         unit_text = unit_template.read_text(encoding="utf-8-sig")
-        for required_field in ("媒介/制作规格", "分集叙事关系", "本单元目标时长/篇幅", "时长估算", "主事件 ID", "对应 ARC-ID", "单元在最终作品中的功能", "事件处理", "一句话复述", "本单元局部结果/情绪兑现"):
+        for required_field in ("媒介/制作规格", "分集叙事关系", "本单元目标时长/篇幅", "时长估算", "主事件 ID", "对应 ARC-ID", "单元在最终作品中的功能", "事件处理", "一句话复述", "人物作出什么选择并造成什么结果"):
             if required_field not in unit_text:
                 errors.append(f"Unit-outline template is missing the unit-role field: {required_field}.")
 
