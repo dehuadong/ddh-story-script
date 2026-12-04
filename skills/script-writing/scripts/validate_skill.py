@@ -75,7 +75,7 @@ INTERNAL_MARKERS = {
     "P3-故事构建.md": ("P3-M-STORY", "P3-D-SCOPE"),
     "P4-故事总纲.md": ("P4-D-BASELINE", "P4-M-OUTLINE", "P4-D-STATE"),
     "P5-单元规划.md": ("P5-D-UNIT-MAP", "P5-M-SEGMENT", "P5-D-UNIT-LEDGER"),
-    "P6-剧本创作.md": ("P6-M-COM", "P6-F-SHORT", "P6-F-FILM", "P6-EPISODE", "P6-C-SCENE", "P6-C-DIALOGUE", "P6-C-TIMING", "P6-C-CONTINUITY", "P6-V-MACHINE", "P6-V-READ"),
+    "P6-剧本创作.md": ("P6-M1", "P6-F1", "P6-F2", "P6-R1", "P6-R2", "P6-R3", "P6-R4", "P6-M2", "P6-M3", "P6-M4", "P6-M5", "P6-M6", "P6-M7", "P6-V-MACHINE", "P6-V-READ"),
     "P7-审稿修订.md": ("P7-V-REGRESSION", "P7-M-REVIEW", "P7-D-FINDINGS"),
 }
 CONTROL_INPUTS = {
@@ -147,7 +147,12 @@ def validate(skill_root: Path) -> list[str]:
             errors.append(f"Missing stage method: references/{stage_file}")
             continue
         stage_text = stage_path.read_text(encoding="utf-8-sig")
-        for required_heading in ("职责", "输入", "执行方法", "产物契约"):
+        required_headings = ("职责", "输入", "产物契约")
+        if stage_file == "P6-剧本创作.md":
+            required_headings += ("路由轴", "P6-F｜创作媒介形态", "P6-R｜单元叙事关系", "P6-M｜写作方法", "检查与产物")
+        else:
+            required_headings += ("执行方法",)
+        for required_heading in required_headings:
             if not re.search(rf"(?m)^##\s+{required_heading}\s*$", stage_text):
                 errors.append(f"{stage_file} is missing the {required_heading} section.")
         if not re.search(r"(?m)^##\s+(确认与交接|交接与完成|完成检查)\s*$", stage_text):
@@ -398,8 +403,8 @@ def validate(skill_root: Path) -> list[str]:
             if not re.search(rf"(?m)^###\s+P6-{layer}｜", p6_text):
                 errors.append(f"P6 method is missing its P6-{layer} route.")
         for marker in (
-            "P6-M-COM", "P6-F-SHORT", "P6-F-FILM", "P6-EPISODE",
-            "P6-C-SCENE", "P6-C-DIALOGUE", "P6-C-TIMING", "P6-C-CONTINUITY",
+            "P6-M1", "P6-F1", "P6-F2", "P6-R1", "P6-R2", "P6-R3", "P6-R4",
+            "P6-M2", "P6-M3", "P6-M4", "P6-M5", "P6-M6", "P6-M7",
             "P6-V-MACHINE", "P6-V-READ", "P6-V-HARD", "P6-V-METRIC",
             "P6-V-DIALOGUE", "P6-V-PROP",
         ):
@@ -414,7 +419,7 @@ def validate(skill_root: Path) -> list[str]:
         for required_rule in ("2–4 场", "1200 字", "60–180 秒", "默认约 90 秒", "完整故事单元优先", "人物选择和情绪兑现", "连续制作段落", "对白占比或台词行数", "P5-UNIT-{UNIT_ID}"):
             if required_rule not in p6_text:
                 errors.append(f"P6 method is missing the short-drama/unit rule: {required_rule}.")
-        for required_rule in ("动作行写“接过”但本句未定位来源", "人物此刻想做什么", "项目未提供实测/作者指定的对白语速", "只报告正文与对白字符数", "平台短剧可与任一分集关系组合"):
+        for required_rule in ("动作行写“接过”但本句未定位来源", "人物此刻想做什么", "项目未提供实测/作者指定的对白语速", "只报告正文与对白字符数", "P6-R2", "P6-R3", "P6-R4"):
             if required_rule not in p6_text:
                 errors.append(f"P6 method is missing the timing/form/continuity rule: {required_rule}.")
 
