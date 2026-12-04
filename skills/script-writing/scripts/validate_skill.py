@@ -53,7 +53,7 @@ OUTPUT_CONTRACTS = {
     "P1-素材分析.md": ("P1-ANALYSIS",),
     "P2-创作定位与改编.md": ("P2-DECISIONS",),
     "P3-故事构建.md": ("P3-STORY",),
-    "P4-故事总纲.md": ("P4-OUTLINE", "P4-CHAR-{CHAR_ID}"),
+    "P4-故事总纲.md": ("P4-OUTLINE", "P4-CHAR-{CHAR_ID}", "WORLD-KB-INDEX", "PEOPLE-REL-INDEX"),
     "P5-单元规划.md": ("P5-UNIT-{UNIT_ID}", "P5-SCENES-{UNIT_ID}", "P5-NARRATIVE-LEDGER"),
     "P6-剧本创作.md": ("P6-SCRIPT-WHOLE", "P6-SCRIPT-{UNIT_ID}"),
     "P7-审稿修订.md": ("P7-REVIEW-{SCOPE}-{VERSION}",),
@@ -224,6 +224,8 @@ def validate(skill_root: Path) -> list[str]:
             "P3-STORY",
             "P4-OUTLINE",
             "P4-CHAR-{CHAR_ID}",
+            "WORLD-KB-INDEX",
+            "PEOPLE-REL-INDEX",
             "P5-UNIT-{UNIT_ID}",
             "P5-SCENES-{UNIT_ID}",
             "P5-NARRATIVE-LEDGER",
@@ -485,7 +487,7 @@ def validate(skill_root: Path) -> list[str]:
     outline_template = skill_root / "templates" / "故事总纲.md"
     if outline_template.is_file():
         outline_text = outline_template.read_text(encoding="utf-8-sig")
-        for required_section in ("宏观阶段与事件状态账", "世界规则与代价", "人物命运与关系弧", "信息边界与揭示计划"):
+        for required_section in ("宏观阶段与事件状态账", "人物、关系与知识引用", "关键揭示及其事件位置"):
             if required_section not in outline_text:
                 errors.append(f"Story-outline template is missing its P4 baseline section: {required_section}.")
 

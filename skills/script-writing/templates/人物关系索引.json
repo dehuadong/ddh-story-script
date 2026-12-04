@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "relationships": [
+    {
+      "id": "REL-0001",
+      "characters": ["CHAR-C001", "CHAR-C002"],
+      "title": "",
+      "path": "关系/REL-0001-关系.md",
+      "scope": "",
+      "status": "DRAFT",
+      "version": "v1"
+    }
+  ]
+}

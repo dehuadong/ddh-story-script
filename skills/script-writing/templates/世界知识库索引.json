@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "entries": [
+    {
+      "id": "RULE-0001",
+      "category": "世界规则",
+      "title": "",
+      "path": "世界规则/RULE-0001-条目.md",
+      "scope": "",
+      "status": "DRAFT",
+      "version": "v1",
+      "source_anchors": [],
+      "related_ids": []
+    }
+  ]
+}

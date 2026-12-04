@@ -52,6 +52,7 @@ OUTPUTS = {
 }
 OPTIONAL_OUTPUTS = {
     "P0": ("P0-CONCEPT", "P0-SOURCE-COPY-*"),
+    "P4": ("WORLD-KB-INDEX", "PEOPLE-REL-INDEX"),
     "P5": ("P5-NARRATIVE-LEDGER",),
 }
 OPTIONAL_INPUTS = {
@@ -63,7 +64,7 @@ HEADINGS = {
     "P1": ("核心故事/创作种子", "人物与关系", "事件与因果", "信息分层"),
     "P2": ("必须保留", "允许调整", "禁止改变", "待作者确认"),
     "P3": ("核心因果链", "人物行动与弧光", "关系变化", "信息揭示顺序", "方向约束与待确认项"),
-    "P4": ("本次覆盖范围故事梗概（从范围开端到对应结局/阶段落点）", "宏观阶段与事件状态账", "人物命运与关系弧", "世界规则与代价", "信息边界与揭示计划", "高潮与结局兑现"),
+    "P4": ("本次覆盖范围故事梗概（从范围开端到对应结局/阶段落点）", "宏观阶段与事件状态账", "人物、关系与知识引用", "关键揭示及其事件位置", "高潮与结局兑现"),
     "P5": ("剧情推进", "人物变化与连续性", "暂定假设/待确认"),
     "P6": (),
     "P7": ("总体判断", "应保留的有效内容", "尚未核实/未解决事项"),
@@ -437,11 +438,64 @@ def check_source_copy_index(root: Path, artifact: Artifact, path: Path,
                     errors.append(f"{segment_context} 指向的整理副本不存在：{target}")
 
 
+def check_knowledge_index(root: Path, artifact: Artifact, path: Path, errors: list[str]) -> None:
+    context = f"{artifact.artifact_id} ({path})"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError) as exc:
+        errors.append(f"{context} 无法读取有效 JSON：{exc}")
+        return
+    world = artifact.artifact_id == "WORLD-KB-INDEX"
+    list_key = "entries" if world else "relationships"
+    id_key = "id"
+    allowed_categories = {"世界规则", "地理与地点", "组织与制度", "技术与能力", "术语与其他"}
+    if not isinstance(data, dict) or set(data) != {"schema_version", list_key}:
+        errors.append(f"{context} 顶层字段必须为 schema_version 与 {list_key}。")
+        return
+    rows = data[list_key]
+    if data["schema_version"] != "1.0" or not isinstance(rows, list):
+        errors.append(f"{context} 的 schema_version 或 {list_key} 类型无效。")
+        return
+    seen: set[str] = set()
+    for number, row in enumerate(rows, 1):
+        label = f"{context}.{list_key}[{number}]"
+        fields = ({"id", "category", "title", "path", "scope", "status", "version", "source_anchors", "related_ids"}
+                  if world else {"id", "characters", "title", "path", "scope", "status", "version"})
+        if not isinstance(row, dict) or set(row) != fields:
+            errors.append(f"{label} 字段结构无效。")
+            continue
+        item_id = row["id"]
+        if not isinstance(item_id, str) or not item_id.strip() or item_id in seen:
+            errors.append(f"{label}.id 必须非空且唯一。")
+        elif isinstance(item_id, str):
+            seen.add(item_id)
+        if world and (not isinstance(row["category"], str) or row["category"] not in allowed_categories):
+            errors.append(f"{label}.category 不属于已定义分类。")
+        if not world and (not isinstance(row["characters"], list) or len(row["characters"]) < 2):
+            errors.append(f"{label}.characters 必须列出至少两名人物 ID。")
+        for field in ("title", "path", "scope", "version"):
+            if not isinstance(row[field], str) or not row[field].strip():
+                errors.append(f"{label}.{field} 必须为非空字符串。")
+        if not isinstance(row["status"], str) or row["status"] not in {"DRAFT", "REVIEW", "APPROVED", "SUPERSEDED"}:
+            errors.append(f"{label}.status 无效。")
+        target = (path.parent / str(row.get("path", ""))).resolve()
+        try:
+            target.relative_to(root.resolve())
+        except ValueError:
+            errors.append(f"{label}.path 必须位于项目目录内。")
+        else:
+            if not target.is_file():
+                errors.append(f"{label} 条目文件不存在：{target}")
+
+
 def check_document(root: Path, stage: str, artifact: Artifact, path: Path,
                    registry: dict[str, Artifact], errors: list[str],
                    uses_json_registry: bool = False) -> None:
     if artifact.artifact_id.startswith("P0-SOURCE-COPY-"):
         check_source_copy_index(root, artifact, path, registry, errors)
+        return
+    if artifact.artifact_id in {"WORLD-KB-INDEX", "PEOPLE-REL-INDEX"}:
+        check_knowledge_index(root, artifact, path, errors)
         return
     text = path.read_text(encoding="utf-8-sig")
     context = f"{artifact.artifact_id} ({path})"

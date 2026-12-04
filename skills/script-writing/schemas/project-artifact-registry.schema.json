@@ -31,7 +31,7 @@
       "additionalProperties": false,
       "required": ["artifact_id", "title", "stage", "path", "scope", "anchors", "version", "status", "upstream"],
       "properties": {
-        "artifact_id": {"type": "string", "minLength": 1, "pattern": "^(?:PROJECT-INDEX|CHAT-REQUEST|P0-SPEC|P0-SOURCES|P0-CONCEPT|P0-SOURCE-COPY-SRC-.+|P[1-7]-.+|FINALIZE-TARGET|FINAL-CHECK)$"},
+        "artifact_id": {"type": "string", "minLength": 1, "pattern": "^(?:PROJECT-INDEX|CHAT-REQUEST|P0-SPEC|P0-SOURCES|P0-CONCEPT|P0-SOURCE-COPY-SRC-.+|WORLD-KB-INDEX|PEOPLE-REL-INDEX|P[1-7]-.+|FINALIZE-TARGET|FINAL-CHECK)$"},
         "title": {"type": "string", "minLength": 1},
         "stage": {"type":"string", "enum": ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "Finalize"]},
         "path": {"type": "string", "minLength": 1},
