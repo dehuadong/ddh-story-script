@@ -65,7 +65,7 @@ PHASE_LAYERS = {
     "P3-故事构建.md": ("L1", "L2"),
     "P4-故事总纲.md": ("L2", "L4"),
     "P5-单元规划.md": ("L2", "L3", "L4"),
-    "P6-剧本创作.md": ("L1", "L2", "L3", "L4", "L5"),
+    "P6-剧本创作.md": (),
     "P7-审稿修订.md": ("L2", "L3", "L4", "L5"),
 }
 INTERNAL_MARKERS = {
@@ -149,7 +149,7 @@ def validate(skill_root: Path) -> list[str]:
         stage_text = stage_path.read_text(encoding="utf-8-sig")
         required_headings = ("职责", "输入", "产物契约")
         if stage_file == "P6-剧本创作.md":
-            required_headings += ("路由轴", "P6-M｜写作方法", "检查与产物")
+            required_headings += ("P6-M｜写作方法", "检查与产物")
         else:
             required_headings += ("执行方法",)
         for required_heading in required_headings:
@@ -401,9 +401,6 @@ def validate(skill_root: Path) -> list[str]:
     p6_file = skill_root / "references" / "P6-剧本创作.md"
     if p6_file.is_file():
         p6_text = p6_file.read_text(encoding="utf-8-sig")
-        for layer in ("L1", "L2", "L3", "L4", "L5"):
-            if not re.search(rf"(?m)^###\s+P6-{layer}｜", p6_text):
-                errors.append(f"P6 method is missing its P6-{layer} route.")
         for marker in (
             "P6-M1", "P6-M4", "P6-M5", "P6-M6", "P6-M7",
             "P6-V-MACHINE", "P6-V-READ", "P6-V-HARD", "P6-V-METRIC",
@@ -428,6 +425,8 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append(f"P6 method is missing the consolidated performability rule: {required_rule}.")
         if re.search(r"(?m)^## P6-[FR]｜", p6_text) or re.search(r"(?m)^### `P6-M[23]`｜", p6_text):
             errors.append("P6 must not branch writing methods by medium form or episode relation.")
+        if re.search(r"(?m)^## 路由轴$|^### P6-L[1-5]｜", p6_text):
+            errors.append("P6 must consume the project routes already resolved by P0/P5.")
 
     screenplay_template = skill_root / "templates" / "剧本正文.md"
     if not screenplay_template.is_file():
