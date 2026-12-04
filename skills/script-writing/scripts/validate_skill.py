@@ -75,7 +75,7 @@ INTERNAL_MARKERS = {
     "P3-故事构建.md": ("P3-M-STORY", "P3-D-SCOPE"),
     "P4-故事总纲.md": ("P4-D-BASELINE", "P4-M-OUTLINE", "P4-D-STATE"),
     "P5-单元规划.md": ("P5-D-UNIT-MAP", "P5-M-SEGMENT", "P5-D-UNIT-LEDGER"),
-    "P6-剧本创作.md": ("P6-M1", "P6-F1", "P6-F2", "P6-R1", "P6-R2", "P6-R3", "P6-R4", "P6-M2", "P6-M3", "P6-M4", "P6-M5", "P6-M6", "P6-M7", "P6-V-MACHINE", "P6-V-READ"),
+    "P6-剧本创作.md": ("P6-M1", "P6-M4", "P6-M5", "P6-M6", "P6-M7", "P6-V-MACHINE", "P6-V-READ"),
     "P7-审稿修订.md": ("P7-V-REGRESSION", "P7-M-REVIEW", "P7-D-FINDINGS"),
 }
 CONTROL_INPUTS = {
@@ -149,7 +149,7 @@ def validate(skill_root: Path) -> list[str]:
         stage_text = stage_path.read_text(encoding="utf-8-sig")
         required_headings = ("职责", "输入", "产物契约")
         if stage_file == "P6-剧本创作.md":
-            required_headings += ("路由轴", "P6-F｜创作媒介形态", "P6-R｜单元叙事关系", "P6-M｜写作方法", "检查与产物")
+            required_headings += ("路由轴", "P6-M｜写作方法", "检查与产物")
         else:
             required_headings += ("执行方法",)
         for required_heading in required_headings:
@@ -405,8 +405,7 @@ def validate(skill_root: Path) -> list[str]:
             if not re.search(rf"(?m)^###\s+P6-{layer}｜", p6_text):
                 errors.append(f"P6 method is missing its P6-{layer} route.")
         for marker in (
-            "P6-M1", "P6-F1", "P6-F2", "P6-R1", "P6-R2", "P6-R3", "P6-R4",
-            "P6-M2", "P6-M3", "P6-M4", "P6-M5", "P6-M6", "P6-M7",
+            "P6-M1", "P6-M4", "P6-M5", "P6-M6", "P6-M7",
             "P6-V-MACHINE", "P6-V-READ", "P6-V-HARD", "P6-V-METRIC",
             "P6-V-DIALOGUE", "P6-V-PROP",
         ):
@@ -418,12 +417,17 @@ def validate(skill_root: Path) -> list[str]:
             errors.append("P6 method must link to references/剧本格式规范.md.")
         if "[剧本正文骨架](../templates/剧本正文.md)" not in p6_text:
             errors.append("P6 method must link separately to templates/剧本正文.md.")
-        for required_rule in ("2–4 场", "1200 字", "60–180 秒", "默认约 90 秒", "完整故事单元优先", "人物选择和情绪兑现", "连续制作段落", "对白占比或台词行数", "P5-UNIT-{UNIT_ID}"):
+        for required_rule in ("P0-SPEC", "P5-UNIT-{UNIT_ID}", "依 P5 已规划的场景功能", "不改变上游已确认的单元功能"):
             if required_rule not in p6_text:
-                errors.append(f"P6 method is missing the short-drama/unit rule: {required_rule}.")
-        for required_rule in ("动作行写“接过”但本句未定位来源", "人物此刻想做什么", "项目未提供实测/作者指定的对白语速", "只报告正文与对白字符数", "P6-R2", "P6-R3", "P6-R4"):
+                errors.append(f"P6 method is missing the outline-realization contract: {required_rule}.")
+        for required_rule in ("动作行写“接过”但本句未定位来源", "人物此刻想做什么", "项目未提供实测/作者指定的对白语速", "只报告正文与对白字符数"):
             if required_rule not in p6_text:
                 errors.append(f"P6 method is missing the timing/form/continuity rule: {required_rule}.")
+        for required_rule in ("行动链与人物反应", "情绪与可执行表演", "空间与道具连续", "节奏、视听依据与取舍"):
+            if required_rule not in p6_text:
+                errors.append(f"P6 method is missing the consolidated performability rule: {required_rule}.")
+        if re.search(r"(?m)^## P6-[FR]｜", p6_text) or re.search(r"(?m)^### `P6-M[23]`｜", p6_text):
+            errors.append("P6 must not branch writing methods by medium form or episode relation.")
 
     screenplay_template = skill_root / "templates" / "剧本正文.md"
     if not screenplay_template.is_file():
@@ -441,6 +445,9 @@ def validate(skill_root: Path) -> list[str]:
     format_reference = skill_root / "references" / "剧本格式规范.md"
     if format_reference.is_file():
         format_text = format_reference.read_text(encoding="utf-8-sig")
+        for required_rule in ("不加入镜号、景别、机位、焦段", "不替导演决定取景和镜头组织"):
+            if required_rule not in format_text:
+                errors.append(f"Screenplay format reference is missing the drama/camera boundary: {required_rule}.")
         for required_heading in ("## 正文层级", "## 人物表", "## 动作、环境与对白排版", "## 特殊声音与文字", "## 瞄点标记与场景引用", "## 统一格式示例", "## 格式校验"):
             if required_heading not in format_text:
                 errors.append(f"Screenplay-format reference is missing: {required_heading}")

@@ -29,7 +29,7 @@ description: 以平台短剧（如红果）创作为主的剧本创作技能，�
 | P3 | 故事构建：建立可持续推进的因果故事 | P0-SPEC；P1-ANALYSIS（原创按需）；P2-DECISIONS；CHAT-REQUEST | 长篇/复杂项目先定核心故事骨架和重大取舍；明确方案覆盖边界及结尾是全篇终局还是阶段落点 | P3-STORY | 作者确认核心因果和本次范围结尾方向后进入 P4；不以局部素材推定全系列终局 | `P3-故事构建/故事方案.md` | [`故事方案.md`](templates/故事方案.md) |
 | P4 | 总纲与宏观结构：按已确认覆盖范围规划完整故事 | 已确认 P3-STORY；P0-SPEC；按需人物/关系资料与世界知识条目 | 规划事件因果、宏观阶段、关键转折和结局；人物弧、关系弧、世界知识不在总纲内展开 | P4-OUTLINE；按需 P4-CHAR-{CHAR_ID}、REL-{REL_ID}、WORLD-KB-INDEX | 总纲引用权威 ID；人物、关系、世界知识各自独立版本化；不得把未提供素材中的终局写成已知 | `P4-故事总纲/故事总纲.md`；按需 `人物与关系/`、`世界知识库/` | [`故事总纲.md`](templates/故事总纲.md)；建人物档案时用 [`人物档案.md`](templates/人物档案.md)；新建知识库读 [`世界知识库索引.json`](templates/世界知识库索引.json)/[`世界知识条目.md`](templates/世界知识条目.md)；新建关系档案读 [`人物关系索引.json`](templates/人物关系索引.json)/[`人物关系.md`](templates/人物关系.md) |
 | P5 | 单元规划：按故事拆分，再依据媒介规格与分集叙事关系细化 | APPROVED P4-OUTLINE；P0-SPEC；按需 P4-CHAR-{CHAR_ID}、REL-{REL_ID}、世界知识库索引中相关条目、相邻 P5-UNIT-{UNIT_ID} | 分配事件单元归属；把人物/关系变化落点指回档案；仅跨单元知情变化和待兑现事项进入叙事信息台账 | P5-UNIT-{UNIT_ID}；按需 P5-SCENES-{ID} / P5-NARRATIVE-LEDGER；项目索引中的拆分统计 | 硬性规格冲突须交作者决定；不为凑数加剧情；稳定知识、人物关系和剧情揭示状态不重复双写 | `P5-单元规划/单元大纲/E001-单元大纲.md`；需要时 `P5-单元规划/叙事信息台账.md` | [`单元大纲.md`](templates/单元大纲.md)；复杂时用 [`分场提纲.md`](templates/分场提纲.md)；跨单元事项持续追踪时用 [`叙事信息台账.md`](templates/叙事信息台账.md) |
-| P6 | 剧本正文：把已规划的集/单元/连续段落写成可拍正文 | APPROVED P5-UNIT-{UNIT_ID}；相关 P4-OUTLINE/P4-CHAR-{CHAR_ID}；必要的前一 P6-SCRIPT-{UNIT_ID}；已登记时读取 P5-NARRATIVE-LEDGER；P0-SPEC/正文格式规范 | 按目标、反制、换策、选择、代价和结果写成现场；正文实际埋点/推进/兑现时更新台账状态 | P6-SCRIPT-{UNIT_ID} | 体例符合剧本格式规范；短剧按 P0-SPEC 校验场数与字数；台账状态以实际正文为准 | 单篇 `P6-剧本创作/剧本正文.md`；分集或制作单元 `P6-剧本创作/分集/E001-剧本.md` | 先读 [`剧本格式规范.md`](references/剧本格式规范.md)；文件化起稿再读 [`剧本正文.md`](templates/剧本正文.md) |
+| P6 | 剧本正文：把已规划的集/单元/连续段落写成可表演、可拍摄、可供下游拆解的戏剧现场 | APPROVED P5-UNIT-{UNIT_ID}；相关 P4-OUTLINE/P4-CHAR-{CHAR_ID}；必要的前一 P6-SCRIPT-{UNIT_ID}；已登记时读取 P5-NARRATIVE-LEDGER；P0-SPEC/正文格式规范 | 按目标、反制、换策、选择、代价和结果写现场；行动过程按 P6-M4 展开；正文实际埋点/推进/兑现时更新台账状态 | P6-SCRIPT-{UNIT_ID} | 体例符合剧本格式规范；时长、体量和单元约束按 P0-SPEC/P5-UNIT 校验 | 单篇 `P6-剧本创作/剧本正文.md`；分集或制作单元 `P6-剧本创作/分集/E001-剧本.md` | 先读 [`剧本格式规范.md`](references/剧本格式规范.md)；文件化起稿再读 [`剧本正文.md`](templates/剧本正文.md) |
 | P7 | 审稿与修订：诊断问题并在授权范围内修稿 | 明确版本的 P6-SCRIPT-{UNIT_ID}；对应 P5-UNIT-{UNIT_ID}；P4-OUTLINE/P0-SPEC；已登记时 P5-NARRATIVE-LEDGER；必要时 P1/P2 依据 | 核对素材边界、完整单元、事件/状态连续、叙事事项的实际埋点和兑现范围 | P7-REVIEW-{SCOPE}-{VERSION}；授权后更新 P6-SCRIPT-{UNIT_ID} 和当前台账状态 | 意见有文本定位与证据；未发生的兑现不标完成；重大上游问题回退对应阶段 | `P7-审稿修订/<范围>-<稿本版本>-审查报告.md` | [`审查报告.md`](templates/审查报告.md) |
 | Finalize | 跨阶段定稿与归档：记录明确范围、版本和批准状态 | FINALIZE-TARGET；对应规格/大纲；P7-REVIEW（有审稿时）；作者批准记录 | 核对指定产物及权威版本；更新状态与归档关系 | FINAL-CHECK（用户要求定稿时） | 指定范围已核对；批准状态和仍接受的问题如实记录 | `Finalize-定稿归档/定稿检查单.md` | [`定稿检查单.md`](templates/定稿检查单.md)（用户要求定稿时） |
 
@@ -47,7 +47,7 @@ description: 以平台短剧（如红果）创作为主的剧本创作技能，�
 | P3 | 故事构建与边界 | `P3-M-STORY`、`P3-D-SCOPE` |
 | P4 | 故事基线与展开 | `P4-D-BASELINE`、`P4-M-OUTLINE`、`P4-D-STATE` |
 | P5 | 拆分、映射、单元状态 | `P5-M-SEGMENT`、`P5-D-UNIT-MAP`、`P5-D-UNIT-LEDGER` |
-| P6 | 输入路由、创作媒介形态、单元叙事关系、写作方法、验证 | `P6-I-*`；`P6-F1`、`P6-F2`；`P6-R1`、`P6-R2`、`P6-R3`、`P6-R4`；`P6-M1`、`P6-M2`、`P6-M3`、`P6-M4`、`P6-M5`、`P6-M6`、`P6-M7`；`P6-V-MACHINE`、`P6-V-READ` |
+| P6 | 细纲输入路由、戏剧现场实现、验证 | `P6-I-*`；`P6-M1`、`P6-M4`、`P6-M5`、`P6-M6`、`P6-M7`；`P6-V-MACHINE`、`P6-V-READ` |
 | P7 | 审读、回归、问题记录 | `P7-M-REVIEW`、`P7-V-REGRESSION`、`P7-D-FINDINGS` |
 
 | L 瞄点 | 分类问题 | 可选形态 |
