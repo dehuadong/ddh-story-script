@@ -207,7 +207,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         for phrase in (
             "P6-V-READ 必读路由",
             "创作质量审查、综合评价时必须读取 P6 阶段页",
-            "意见处置不是改稿授权",
+            "意见接受不等于修改授权",
             "模型按多专业方法分别分析，不得宣称是多个真实独立审稿人",
             "未完整读取时明确限定为局部/抽样评价",
             "独立定稿验收转 P7",
