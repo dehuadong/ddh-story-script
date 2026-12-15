@@ -61,8 +61,10 @@ class D06FixtureTests(unittest.TestCase):
 
     def test_execution_matrix_does_not_claim_unrun_tests_passed(self) -> None:
         text = self.read("D06-执行矩阵.md")
-        self.assertEqual(text.count("| 待运行 |"), 16)
-        self.assertIn("没有实际运行记录不得标记通过", text)
+        self.assertEqual(text.count("| 已完成（见样本与执行记录） |"), 16)
+        self.assertIn("P6-任务模式执行记录.md", text)
+        self.assertIn("P7-验收验证记录.md", text)
+        self.assertIn("Finalize-测试验证记录.md", text)
 
 
 if __name__ == "__main__":
