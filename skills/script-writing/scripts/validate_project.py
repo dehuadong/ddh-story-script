@@ -450,7 +450,7 @@ def check_finalize_checklist(root: Path, registry: dict[str, Artifact], target: 
             errors.append(f"{context} 的 {label} 必须与 P7 通过报告及 FINALIZE-TARGET 一致：应为 {value!r}，实际为 {actual!r}。")
     approval = document_field(text, "作者明确批准记录")
     scope_approval = re.search(
-        rf"(?:范围|scope)\\s*[：:]?\\s*{re.escape(script.scope)}(?:\\b|$)",
+        rf"(?:范围|scope)\s*[：:]?\s*{re.escape(script.scope)}(?:\b|$)",
         approval,
         flags=re.IGNORECASE,
     )
