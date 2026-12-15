@@ -236,7 +236,7 @@ def validate(skill_root: Path) -> list[str]:
             "对应 P5 单元大纲版本及批准状态",
             "FINALIZE-TARGET 必须与唯一一个 P6-SCRIPT",
             '"P7": ("P0-SPEC", "P4-OUTLINE", "P5-UNIT-*")',
-            "作者明确批准记录必须明确指向目标稿件 ID 和版本",
+            "作者明确批准记录必须明确指向目标稿件 ID、版本和范围",
         ):
             if required_rule not in project_validator_text:
                 errors.append(f"Project-time validator is missing the P7-to-Finalize gate: {required_rule}.")
