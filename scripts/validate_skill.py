@@ -203,6 +203,44 @@ def validate(skill_root: Path) -> list[str]:
             if f"--stage Finalize --phase {phase}" not in finalize_text:
                 errors.append(f"Finalize method is missing the Finalize/{phase} project-validation command.")
 
+    p7_template = skill_root / "templates" / "审查报告.md"
+    if p7_template.is_file():
+        p7_template_text = p7_template.read_text(encoding="utf-8-sig")
+        for required_field in (
+            "稿件产物 ID", "稿件版本", "验收范围",
+            "委托/交付要求版本及状态", "P0-SPEC 版本及状态",
+            "P4 总纲版本及批准状态", "实际读取覆盖", "总体结论",
+            "唯一被验收版本", "依据文件及条款/节点", "实际差异与正文证据", "严重度",
+        ):
+            if required_field not in p7_template_text:
+                errors.append(f"P7 report template is missing acceptance evidence field: {required_field}.")
+
+    finalize_template = skill_root / "templates" / "定稿检查单.md"
+    if finalize_template.is_file():
+        finalize_template_text = finalize_template.read_text(encoding="utf-8-sig")
+        for required_field in (
+            "目标稿件产物 ID", "目标稿件版本", "定稿范围",
+            "对应 P7-REVIEW ID", "P7 验收结论", "作者明确批准记录",
+        ):
+            if required_field not in finalize_template_text:
+                errors.append(f"Finalize checklist template is missing P7/author approval field: {required_field}.")
+
+    project_validator = skill_root / "scripts" / "validate_project.py"
+    if project_validator.is_file():
+        project_validator_text = project_validator.read_text(encoding="utf-8-sig")
+        for required_rule in (
+            "def check_finalize_gate(",
+            "def check_finalize_checklist(",
+            "总体结论") == "通过",
+            "唯一被验收版本",
+            "FINALIZE-TARGET 必须与唯一一个 P6-SCRIPT",
+            "作者明确批准记录必须明确指向目标稿件 ID 和版本",
+        ):
+            if required_rule not in project_validator_text:
+                errors.append(f"Project-time validator is missing the P7-to-Finalize gate: {required_rule}.")
+    else:
+        errors.append("Missing project-time validator: scripts/validate_project.py")
+
     directory_map = skill_root / "references" / "产物目录结构.md"
     directory_text = ""
     if directory_map.is_file():
