@@ -181,7 +181,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
     def test_p6_v_read_opinion_disposition_does_not_grant_edit_authority(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
-        for phrase in ("接受：", "部分接受：", "不采纳：", "待作者决定：", "意见处置不是改稿授权"):
+        for phrase in ("接受：", "部分接受：", "不采纳：", "待作者决定：", "意见接受不等于修改授权"):
             self.assertIn(phrase, text)
         self.assertIn("只有另行明确授权修改范围后才进入正文修改", text)
 
@@ -206,7 +206,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
         for phrase in (
             "P6-V-READ 必读路由",
-            "创作质量审查、综合评价时必须读取 P6 阶段页",
+            "用户要求作者自检/通读、创作质量审查、多专业方法审查、审查意见处置、授权修订后复核/回归或综合创作质量评价时，必须完整读取",
             "意见接受不等于修改授权",
             "模型按多专业方法分别分析，不得宣称是多个真实独立审稿人",
             "未完整读取时明确限定为局部/抽样评价",
@@ -226,7 +226,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.edit(
             "SKILL.md",
             "意见处置不是改稿授权",
-            "意见处置自动授权改稿",
+            "意见接受自动授权改稿",
         )
         self.assertTrue(any("P6-V-READ task route" in e for e in self.errors()))
 
