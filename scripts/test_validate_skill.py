@@ -106,8 +106,23 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertTrue(text.startswith("# P7｜剧本验收"))
         self.assertIn("templates/剧本验收报告.md", text)
         self.assertNotIn("templates/审查报告.md", text)
+        template = (self.skill_root / "templates" / "剧本验收报告.md").read_text(encoding="utf-8")
         self.assertTrue((self.skill_root / "templates" / "剧本验收报告.md").is_file())
         self.assertFalse((self.skill_root / "templates" / "审查报告.md").exists())
+        for field in (
+            "报告 ID（P7-REVIEW-{SCOPE}-{VERSION}）",
+            "稿件产物 ID",
+            "稿件版本",
+            "验收范围",
+            "委托/交付要求版本及状态",
+            "P0-SPEC 版本及状态",
+            "P4 总纲版本及批准状态",
+            "对应 P5 单元大纲版本及批准状态",
+            "实际读取覆盖",
+            "总体结论",
+            "唯一被验收版本",
+        ):
+            self.assertIn(field, template)
 
     def test_p6_stage_page_separates_creation_quality_from_p7_acceptance(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
@@ -352,6 +367,29 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             )
             self.assertEqual(errors, [])
             self.assertEqual(resolved, (target, script, review))
+
+    def test_project_finalize_gate_rejects_p7_report_for_different_script_scope(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "script.md").write_text("script", encoding="utf-8")
+            (root / "review.md").write_text(
+                "- 稿件产物 ID：P6-SCRIPT-E001\\n"
+                "- 稿件版本：v2\\n"
+                "- 验收范围：E002\\n"
+                "- 总体结论：通过\\n"
+                "- 唯一被验收版本：v2\\n",
+                encoding="utf-8",
+            )
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_gate(
+                root,
+                {target.artifact_id: target, script.artifact_id: script, review.artifact_id: review},
+                errors,
+            )
+            self.assertTrue(any("当前匹配数：0" in error for error in errors))
 
     def test_project_finalize_gate_rejects_conditional_p7_result(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
