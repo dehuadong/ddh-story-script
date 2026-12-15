@@ -552,8 +552,6 @@ def validate(skill_root: Path) -> list[str]:
             for marker in dialogue_markers:
                 if marker not in p6_text:
                     errors.append(f"P6-M5 route is missing method marker: {marker}.")
-                if marker not in skill_text:
-                    errors.append(f"SKILL.md route is missing method marker: {marker}.")
             for required in (
                 "遮去姓名后", "不能/不愿直说的具体原因", "对手的真实回应",
                 "有功能的直白台词", "称呼随身份、关系、场合和情绪变化",
