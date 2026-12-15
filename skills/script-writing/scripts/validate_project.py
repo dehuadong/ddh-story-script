@@ -38,7 +38,7 @@ APPROVED_INPUTS = {
     "P4": ("P3-STORY",),
     "P5": ("P4-OUTLINE",),
     "P6": ("P5-UNIT-*",),
-    "P7": ("P4-OUTLINE", "P5-UNIT-*"),
+    "P7": ("P0-SPEC", "P4-OUTLINE", "P5-UNIT-*"),
 }
 OUTPUTS = {
     "P0": ("P0-SPEC",),
