@@ -537,25 +537,33 @@ def validate(skill_root: Path) -> list[str]:
                     errors.append(f"P6-M4 resource must preserve the migrated substantive constraint: {rule}.")
             if any(transition in text for text in (p6_text, skill_text, action_text) for transition in ("尚未迁移", "现行未迁移", "待迁移的环境声音", "现行配套约束")):
                 errors.append("P6-M4 must not retain the superseded partial-migration instructions.")
-        # P6-M5: three complete dialogue-writing groups and mandatory routes.
+        # P6-M5: six complete dialogue-writing groups and mandatory routes.
         dialogue_resource = skill_root / "references" / "dialogue-writing.md"
-        dialogue_markers = tuple(f"P6-M5-L{number:02d}" for number in range(1, 4))
-        if not re.search(r"必须完整阅读 \[对白与人物语言创作\]\(dialogue-writing\.md\)", p6_text):
+        dialogue_markers = tuple(f"P6-M5-L{number:02d}" for number in range(1, 7))
+        if not re.search(r"必须完整阅读 \\[对白与人物语言创作\\]\\(dialogue-writing\\.md\\)", p6_text):
             errors.append("P6 must obligatorily route dialogue and character-voice tasks to the complete P6-M5 resource.")
-        if not re.search(r"必须完整读取 \[references/dialogue-writing\.md\]\(references/dialogue-writing\.md\)", skill_text):
+        if not re.search(r"必须完整读取 \\[references/dialogue-writing\\.md\\]\\(references/dialogue-writing\\.md\\)", skill_text):
             errors.append("SKILL.md must obligatorily link the complete P6-M5 resource.")
         if dialogue_resource.is_file():
             dialogue_text = dialogue_resource.read_text(encoding="utf-8-sig")
             found = re.findall(r"(?m)^## (P6-M5-L[0-9]+)｜", dialogue_text)
             if tuple(found) != dialogue_markers:
-                errors.append("P6-M5 resource must have exactly three unique stable method headings in order.")
+                errors.append("P6-M5 resource must have exactly six unique stable method headings in order.")
             for marker in dialogue_markers:
                 if marker not in p6_text:
                     errors.append(f"P6-M5 route is missing method marker: {marker}.")
+                if marker not in skill_text:
+                    errors.append(f"SKILL.md route is missing method marker: {marker}.")
             for required in (
                 "遮去姓名后", "不能/不愿直说的具体原因", "对手的真实回应",
                 "有功能的直白台词", "称呼随身份、关系、场合和情绪变化",
                 "只诊断时给出文本证据", "原著台词",
+                "观众此刻必须知道的内容", "人物已知内容",
+                "不以“说明越少越好”作为质量标准",
+                "遮名测试", "直白复述测试", "删除测试",
+                "模拟朗读", "实际朗读/排演计时", "真实计时",
+                "整场通读", "前后回归", "实际正文收益",
+                "P7 独立审稿和 Finalize 定稿职责保持不变",
             ):
                 if required not in dialogue_text:
                     errors.append(f"P6-M5 resource is missing substantive dialogue method: {required}.")
@@ -564,8 +572,11 @@ def validate(skill_root: Path) -> list[str]:
                     errors.append(f"{peer_name} must obligatorily link the complete P6-M5 dialogue-writing resource for collaboration.")
         if not re.search(r"(?m)^### `P6-M5`｜对白与人物语言创作$", p6_text):
             errors.append("P6-M5 must have one stable common dialogue-method heading.")
-        if "P6-M5-L01" not in skill_text or "P6-M5-L03" not in skill_text:
+        if "P6-M5-L01" not in skill_text or "P6-M5-L06" not in skill_text:
             errors.append("SKILL.md must identify the complete P6-M5 method range.")
+        for route_term in ("说明性台词转化", "台词压缩与朗读检验", "角色声纹与整场精修回归"):
+            if route_term not in p6_text or route_term not in skill_text:
+                errors.append(f"P6 and SKILL must expose the P6-M5 routing capability: {route_term}.")
 
         if "templates/剧本正文.md" not in p6_text:
             errors.append("P6产物契约 must identify the screenplay-body template.")
