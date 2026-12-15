@@ -980,7 +980,7 @@ def validate(skill_root: Path) -> list[str]:
         gate_text = ""
     else:
         gate_text = skill_text[gate_start:gate_end]
-    for checkpoint in ("开始前", "进入正文前", "创作中", "审稿与定稿"):
+    for checkpoint in ("开始前", "进入正文前", "创作中", "剧本验收与定稿"):
         if checkpoint not in gate_text:
             errors.append(f"Project-production confirmation points are missing {checkpoint}.")
     if "不另设闸门状态枚举" not in gate_text:
