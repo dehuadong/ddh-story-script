@@ -39,7 +39,7 @@ class D06FixtureTests(unittest.TestCase):
         text = self.read("P6-四种任务模式.md")
         for mode in ("模式 A", "模式 B", "模式 C", "模式 D"):
             self.assertIn(mode, text)
-        for contract in ("只读", "授权", "before/after", "接受意见", "不得"):
+        for contract in ("只读", "授权", "before/after", "接受意见", "不自动"):
             self.assertIn(contract, text)
 
     def test_p7_fixture_has_simulated_approved_baselines_and_versions(self) -> None:
