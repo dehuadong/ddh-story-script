@@ -794,6 +794,12 @@ def validate(skill_root: Path) -> list[str]:
     p7_file = skill_root / "references" / "P7-剧本验收.md"
     if p7_file.is_file():
         p7_text = p7_file.read_text(encoding="utf-8-sig")
+        if not p7_text.startswith("# P7｜剧本验收"):
+            errors.append("P7 stage page must use the official title: P7｜剧本验收.")
+        if "templates/审查报告.md" in p7_text:
+            errors.append("P7 stage page must reference templates/剧本验收报告.md, not the superseded review template.")
+        if "templates/剧本验收报告.md" not in p7_text:
+            errors.append("P7 stage page is missing the official acceptance report template reference.")
         for required_rule in (
             "委托",
             "已批准故事总纲",
