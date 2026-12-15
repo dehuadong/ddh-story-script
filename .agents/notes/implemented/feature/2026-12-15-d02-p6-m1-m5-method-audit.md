@@ -11,10 +11,11 @@
 
 本批仅核验 P6-M1—M5 五份专业资源、P6 阶段页与 SKILL 总控之间的专业方法完整性和调用边界。依据：
 
-- R01：`.agents/notes/research/2026-12-15-p6-writing-methods-research.md`
-- R02/R03：`.agents/notes/research/2026-12-15-p6-writing-methods-shared-research.md`
-- R06：`.agents/notes/research/2026-12-15-p6-vertical-workflow-horizontal-methods-reframing-research.md`
-- 设计：`.agents/notes/design/2026-12-15-p6-complete-screenplay-workflow-and-methods-design.md` 第 3、7、13 节及 D02 范围。
+- R01/R02/R03：PR [#22](https://github.com/dehuadong/ddh-story-script/pull/22) 的研究分支提交 `8c5b36fd630c31ebc39c072ebeb4dac9a752b054`，包含专项研究与共享研究完整方法映射。
+- R06：PR [#24](https://github.com/dehuadong/ddh-story-script/pull/24) 的研究提交 `4aa10eecd39516807af1cfd355d1229a329eeec8`。
+- 设计：PR [#25](https://github.com/dehuadong/ddh-story-script/pull/25) 的设计提交 `557b509a942461b02f1b8514f0cc8d77247a54bd`，重点为第 3、7、13 节及 D02 范围。
+
+上述研究/设计仍保留在各自未合并的研究、设计 PR 分支；本批仅引用其已核验内容，不合并这些 PR，也不把其文件假定为实施分支已有文件。
 
 核验不是按文件标题或关键词数量判断。逐项对照来源方法与目标稳定锚点，并检查每个实际方法的适用条件、输入、执行步骤、判断/验收、输出及失败修复；同时检查资源间引用、P6 阶段页触发路由、总控必读引用和稳定锚点。对所有已登记相互引用执行锚点存在性核验，并对资源 Markdown 相对链接进行路径核验。
 
