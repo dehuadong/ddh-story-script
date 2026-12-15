@@ -90,3 +90,9 @@ Finalize 还要求同一稿件 ID/版本/范围的 P7“通过”报告及作者
 ## 结论
 
 D06 的技能包命名和结构工作已推进；真实正文效果、真实 P7 验收与 Finalize 端到端验收仍未完成。Issue #31 保持开放，直到真实样本验证及全量集成验收具备证据。
+## 当前 PR/CI 记录
+
+- Draft PR：[PR #31 D06｜九类真实正文样本与 P6/P7 全量集成验收](https://github.com/dehuadong/ddh-story-script/pull/31)，目标分支 `implementation/p6-writing-methods`。
+- 本轮结构/路由/命名变更的 CI Run [#49514054648](https://github.com/dehuadong/ddh-story-script/actions/runs/49514054648)：完整技能包校验 PASS，42/42 回归测试 PASS。
+- 本记录更新时 PR HEAD：`7221fce1077c775a4783171e346c77d5c84ed45c`。
+- PR 保持 Draft，Issue #31 保持开放；原因是缺少真实项目正文和批准依据，不能完成 D06 实际正文与 P7/Finalize 验收。
