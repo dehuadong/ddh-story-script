@@ -117,6 +117,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_p7_review_method_does_not_edit_script(self) -> None:
         text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
         self.assertIn("P7 只核对当前明确版本与外部批准依据之间是否符合", text)
+        self.assertIn("不负责评价剧本艺术表达优劣", text)
         self.assertIn("P7 只报告问题及验收结论，不直接改写剧本", text)
         self.assertNotIn("用户授权修订后，限定修改范围，修改剧本本身", text)
 
