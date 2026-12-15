@@ -234,6 +234,7 @@ def validate(skill_root: Path) -> list[str]:
             'document_field(review_text, "总体结论") == "通过"',
             "唯一被验收版本",
             "FINALIZE-TARGET 必须与唯一一个 P6-SCRIPT",
+            '"P7": ("P0-SPEC", "P4-OUTLINE", "P5-UNIT-*")',
             "作者明确批准记录必须明确指向目标稿件 ID 和版本",
         ):
             if required_rule not in project_validator_text:
