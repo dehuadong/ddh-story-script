@@ -28,7 +28,7 @@ INPUTS = {
     "P4": ("P0-SPEC", "P3-STORY"),
     "P5": ("P0-SPEC", "P4-OUTLINE"),
     "P6": ("P0-SPEC", "P5-UNIT-*"),
-    "P7": ("P0-SPEC", "P6-SCRIPT-*", "P5-UNIT-*"),
+    "P7": ("P0-SPEC", "P4-OUTLINE", "P6-SCRIPT-*", "P5-UNIT-*"),
     "Finalize": ("FINALIZE-TARGET",),
 }
 APPROVED_INPUTS = {
@@ -38,7 +38,7 @@ APPROVED_INPUTS = {
     "P4": ("P3-STORY",),
     "P5": ("P4-OUTLINE",),
     "P6": ("P5-UNIT-*",),
-    "P7": ("P5-UNIT-*",),
+    "P7": ("P4-OUTLINE", "P5-UNIT-*"),
 }
 OUTPUTS = {
     "P0": ("P0-SPEC",),
