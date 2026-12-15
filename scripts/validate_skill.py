@@ -701,6 +701,16 @@ def validate(skill_root: Path) -> list[str]:
         ):
             if review_route not in skill_text:
                 errors.append(f"SKILL.md is missing the P6-V-READ task route: {review_route}.")
+        for acceptance_route in (
+            "P7/Finalize 必读路由",
+            "用户要求“定稿验收、是否符合委托/总纲/单元大纲、连续性/可行性/完整交付验收、列出不符合项或给出验收结论”时，必须完整读取",
+            "只有“通过”可交 Finalize",
+            "P7 通过不等于作者批准",
+            "缺少任一条件不得标记 FINAL",
+            "Finalize 只核对交接条件",
+        ):
+            if acceptance_route not in skill_text:
+                errors.append(f"SKILL.md is missing the P7/Finalize acceptance route: {acceptance_route}.")
         for controller_route in (
             "用户只要求诊断时仅交付证据与修复方向、不改稿",
             "仅授权格式整理时不得改写台词或情节",
@@ -756,12 +766,48 @@ def validate(skill_root: Path) -> list[str]:
         ):
             if required_rule not in p7_text:
                 errors.append(f"P7 final-acceptance contract is missing: {required_rule}.")
-        if "P6-V-READ 是作者交稿前自检，不能替代本阶段独立审查" not in p7_text:
+        for required_rule in (
+            "P7 是**独立定稿验收主体**",
+            "P7 默认只读",
+            "不负责创作、重构、润色、修订正文",
+            "验收前，明确记录",
+            "全稿验收：",
+            "不得以抽样、摘要或局部样本推断全稿通过",
+            "每项正式不符合项至少具备",
+            "通过、附条件通过/待补证、不通过",
+            "只有“通过”结论可以交接至 Finalize",
+            "附条件通过/待补证和不通过均须先关闭阻断项",
+            "纯审美偏好",
+            "修订后必须以新版本重新验收",
+            "不得新建第二份问题台账或重复状态源",
+        ):
+            if required_rule not in p7_text:
+                errors.append(f"P7 independent-acceptance contract is missing: {required_rule}.")
+        if "P6-V-READ 是作者交稿前自检，不能替代 P7 独立验收" not in p7_text:
             errors.append("P7 must preserve the independent-review boundary from P6-V-READ.")
         if "不负责评价剧本艺术表达优劣" not in p7_text:
-            errors.append("P7 must not duplicate P6 creative-quality review.");
+            errors.append("P7 must not duplicate P6 creative-quality review.")
         if "P5-UNIT-*" not in project_contracts.APPROVED_INPUTS.get("P7", ()):
             errors.append("Project-time P7 validation must require an approved P5 unit outline.")
+
+    finalize_method = skill_root / "references" / "Finalize-定稿归档.md"
+    if finalize_method.is_file():
+        finalize_text = finalize_method.read_text(encoding="utf-8-sig")
+        for required_rule in (
+            "P7 已通过",
+            "P7-REVIEW-{SCOPE}-{VERSION}",
+            "验收结论为“通过”",
+            "稿件产物 ID、版本和范围必须与",
+            "作者明确批准",
+            "P7 的“通过”不是作者批准",
+            "不得进入 FINAL 定稿归档",
+            "不重新执行 P7",
+            "不重做 P6 创作质量审查",
+            "FINAL-CHECK",
+            "未实际运行或未通过 handoff",
+        ):
+            if required_rule not in finalize_text:
+                errors.append(f"Finalize handoff contract is missing: {required_rule}.")
 
     screenplay_template = skill_root / "templates" / "剧本正文.md"
     if not screenplay_template.is_file():
