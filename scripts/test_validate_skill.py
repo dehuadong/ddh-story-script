@@ -516,6 +516,28 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             self.assertTrue(any("ID、版本和范围" in error for error in errors))
 
 
+    def test_project_finalize_checklist_rejects_missing_author_approval_record(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "final-check.md").write_text(
+                "- 目标稿件产物 ID：P6-SCRIPT-E001\\n"
+                "- 目标稿件版本：v2\\n"
+                "- 定稿范围：E001\\n"
+                "- 对应 P7-REVIEW ID：P7-REVIEW-E001-v2\\n"
+                "- P7 验收结论：通过\\n"
+                "- 作者明确批准记录：\\n",
+                encoding="utf-8",
+            )
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
+            checklist = project_contracts.Artifact("FINAL-CHECK", "final-check.md", "FINAL", "f1", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_checklist(
+                root, {checklist.artifact_id: checklist}, target, script, review, errors
+            )
+            self.assertTrue(any("作者明确批准记录" in error for error in errors))
+
     def test_project_p7_requires_approved_commission_and_outline(self) -> None:
         self.assertEqual(
             project_contracts.INPUTS["P7"],
