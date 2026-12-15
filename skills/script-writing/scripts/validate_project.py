@@ -727,10 +727,34 @@ def check_document(root: Path, stage: str, artifact: Artifact, path: Path,
             for char_id in re.findall(r"P4-CHAR-[A-Za-z0-9_-]+", char_field.group(1)):
                 check_character_document(root, registry.get(char_id), char_id, context, errors)
     elif stage == "P7":
-        table_headers = ("正文位置", "文本证据", "问题与影响", "建议处理")
+        table_headers = ("正文位置", "依据文件及条款/节点", "实际差异与正文证据", "影响", "严重度")
         for header in table_headers:
             if header not in text:
-                errors.append(f"{context} 缺少审查报告列：{header}")
+                errors.append(f"{context} 缺少独立验收报告列：{header}")
+        required_fields(
+            text,
+            ("稿件产物 ID", "稿件版本", "验收范围", "委托/交付要求版本及状态",
+             "P0-SPEC 版本及状态", "P4 总纲版本及批准状态",
+             "实际读取覆盖", "总体结论"),
+            context,
+            errors,
+        )
+        conclusion = document_field(text, "总体结论")
+        if conclusion not in {"通过", "附条件通过/待补证", "不通过"}:
+            errors.append(f"{context} 总体结论必须明确为通过、附条件通过/待补证或不通过。")
+        accepted_version = document_field(text, "唯一被验收版本")
+        if conclusion == "通过" and not accepted_version:
+            errors.append(f"{context} 通过时必须填写唯一被验收版本。")
+        if conclusion != "通过" and accepted_version:
+            errors.append(f"{context} 只有验收通过时才能填写唯一被验收版本。")
+    elif stage == "Finalize":
+        required_fields(
+            text,
+            ("目标稿件产物 ID", "目标稿件版本", "定稿范围",
+             "对应 P7-REVIEW ID", "P7 验收结论", "作者明确批准记录"),
+            context,
+            errors,
+        )
 
 
 def check_character_document(root: Path, artifact: Artifact | None, artifact_id: str,
@@ -1010,6 +1034,16 @@ def validate(root: Path, stage: str, phase: str, index_name: str, registry_name:
             errors.append(f"结构化记录文件不可定位：{artifact.artifact_id} ({artifact.path_text})")
         else:
             check_structured_jsonl(artifact, record_path, errors)
+    if errors:
+        return errors
+
+    finalize_target = finalize_script = finalize_review = None
+    if stage == "Finalize":
+        finalize_target, finalize_script, finalize_review = check_finalize_gate(root, registry, errors)
+        if phase in {"output", "handoff"}:
+            check_finalize_checklist(
+                root, registry, finalize_target, finalize_script, finalize_review, errors
+            )
     if errors:
         return errors
 
