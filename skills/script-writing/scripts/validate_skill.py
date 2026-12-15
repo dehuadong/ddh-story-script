@@ -37,6 +37,7 @@ REQUIRED_REFERENCES = (
     "输入定位与读取.md",
     "Finalize-定稿归档.md",
     "阶段瞄点使用.md",
+    "scene-dramaturgy.md",
 )
 INPUT_CONTRACTS = {
     "P0-立项与素材.md": ("CHAT-REQUEST", "PROJECT-INDEX", "P0-SOURCES", "SRC-{SOURCE_ID}"),
@@ -408,6 +409,24 @@ def validate(skill_root: Path) -> list[str]:
         ):
             if marker not in p6_text:
                 errors.append(f"P6 method is missing its stable method/check marker: {marker}.")
+        # P6-M1 professional resource: verify actual linked file, unique heading locations
+        # and the mandatory-reading route, not aesthetic quality of its text.
+        scene_resource = skill_root / "references" / "scene-dramaturgy.md"
+        scene_markers = tuple(f"P6-M1-L{number:02d}" for number in range(1, 6))
+        if not re.search(r"必须完整阅读\[场景戏剧化与逐场创作\]\(scene-dramaturgy\.md\)", p6_text):
+            errors.append("P6 must obligatorily route scene writing to the complete P6-M1 resource.")
+        if not re.search(r"必须完整读取 \[references/scene-dramaturgy\.md\]\(references/scene-dramaturgy\.md\)", skill_text):
+            errors.append("SKILL.md must obligatorily link the complete P6-M1 resource.")
+        if scene_resource.is_file():
+            scene_text = scene_resource.read_text(encoding="utf-8-sig")
+            found = re.findall(r"(?m)^## (P6-M1-L[0-9]+)｜", scene_text)
+            if tuple(found) != scene_markers:
+                errors.append("P6-M1 resource must have exactly five unique stable method headings in order.")
+            for marker in scene_markers:
+                if marker not in p6_text:
+                    errors.append(f"P6-M1 route is missing method marker: {marker}.")
+        if "P6-M1-L01" not in skill_text or "P6-M1-L05" not in skill_text:
+            errors.append("SKILL.md must identify the P6-M1 method range.")
         if "templates/剧本正文.md" not in p6_text:
             errors.append("P6产物契约 must identify the screenplay-body template.")
         if "[剧本格式规范](剧本格式规范.md)" not in p6_text:
