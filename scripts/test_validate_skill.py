@@ -121,6 +121,18 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertIn("P7 只报告问题及验收结论，不直接改写剧本", text)
         self.assertNotIn("用户授权修订后，限定修改范围，修改剧本本身", text)
 
+    def test_dialogue_resource_uses_stable_method_ids_not_implementation_batches(self) -> None:
+        text = (self.skill_root / "references" / "dialogue-writing.md").read_text(encoding="utf-8")
+        self.assertIn("本资源 P6-M5-L01—L05 的完整方法", text)
+        self.assertNotIn("I06", text)
+        self.assertNotIn("I07", text)
+
+    def test_p6_m4_l07_route_matches_resource_scope(self) -> None:
+        stage = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        resource = (self.skill_root / "references" / "action-performance.md").read_text(encoding="utf-8")
+        self.assertIn("## P6-M4-L07｜视听行动取舍、专业协同精修与整场回查", resource)
+        self.assertIn("| `P6-M4-L07` | 视听行动取舍、专业协同精修与整场回查 |", stage)
+
     def test_duplicate_project_ledger_prohibition_is_detected(self) -> None:
         path = self.skill_root / "SKILL.md"
         text = path.read_text(encoding="utf-8")
