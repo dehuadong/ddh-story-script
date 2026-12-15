@@ -576,6 +576,61 @@ def validate(skill_root: Path) -> list[str]:
             if route_term not in p6_text or route_term not in skill_text:
                 errors.append(f"P6 and SKILL must expose the P6-M5 routing capability: {route_term}.")
 
+        # P6-M6/M7: verify six stable method subanchors, substantive coverage,
+        # explicit task routing and preservation of the existing state/metric contracts.
+        p6_time_markers = (
+            "P6-M6-L01", "P6-M6-L02", "P6-M6-L03",
+        )
+        p6_continuity_markers = (
+            "P6-M7-L01", "P6-M7-L02", "P6-M7-L03",
+        )
+        for marker in p6_time_markers + p6_continuity_markers:
+            if p6_text.count(marker) < 2:
+                errors.append(f"P6 method anchor must be defined and cross-referenced: {marker}.")
+            if marker not in skill_text:
+                errors.append(f"SKILL.md route is missing P6 method anchor: {marker}.")
+        for heading in (
+            "### `P6-M6-L01`｜叙事时间调度",
+            "### `P6-M6-L02`｜叙事密度、晚进与早出",
+            "### `P6-M6-L03`｜并行节拍估时与实测边界",
+            "### `P6-M7-L01`｜九类连续性状态核验",
+            "### `P6-M7-L02`｜权威台账与跨单元回查",
+            "### `P6-M7-L03`｜修订影响分析与回归",
+        ):
+            if p6_text.count(heading) != 1:
+                errors.append(f"P6 must define exactly one stable method heading: {heading}.")
+        for required_rule in (
+            "场景化（Scene）", "概述（Summary）", "省略（Ellipsis）",
+            "延展（Stretch）", "重述（Repeat）",
+            "叙事目的", "有效信息密度", "晚进（Late Entry）", "早出（Early Exit）",
+            "共享时段只计一次", "不可重叠的顺序行动", "没有语速脚本时只报告正文与对白字符数",
+            "只有实际执行并有计时记录才是实测",
+            "时间状态", "空间状态", "人物状态", "信息状态", "关系状态",
+            "道具/证据状态", "世界规则状态", "情节/事件状态", "版本状态",
+            "首次失真位置", "跨单元核对事件顺序", "秘密揭示", "承诺履行/违背",
+            "原问题确实关闭", "未受影响正文保持不变",
+            "P7 仍负责独立审读", "Finalize 仍须作者明确批准",
+        ):
+            if required_rule not in p6_text:
+                errors.append(f"P6-M6/M7 or P6-V-READ is missing required substantive rule: {required_rule}.")
+        for route_term in (
+            "涉及叙事时间呈现", "涉及有效信息密度", "涉及共享表演节拍",
+            "涉及时间、空间、人物、信息、关系、道具/证据、世界规则、情节事件或版本状态核验",
+            "涉及权威台账、场际结果及跨单元", "任何定向修订完成后必须执行 P6-M7-L03",
+            "P6-V-READ 要求作者真实通读",
+        ):
+            if route_term not in p6_text or route_term not in skill_text:
+                errors.append(f"P6 and SKILL must expose mandatory M6/M7/self-check routing: {route_term}.")
+        for legacy_anchor in (
+            "EVT", "ARC", "INFO", "RULE", "ADP", "N", "H", "FB", "P", "O",
+            "P5-UNIT-{UNIT_ID}", "P0-SPEC", "P6-V-MACHINE", "P6-V-METRIC",
+        ):
+            if legacy_anchor not in p6_text:
+                errors.append(f"P6 must preserve existing authoritative state/measurement contract: {legacy_anchor}.")
+        for forbidden in ("新增连续性台账", "新增项目级状态字段", "默认对白语速"):
+            if forbidden in p6_text or forbidden in skill_text:
+                errors.append(f"P6 must not introduce a duplicate state system or invented timing default: {forbidden}.")
+
         if "templates/剧本正文.md" not in p6_text:
             errors.append("P6产物契约 must identify the screenplay-body template.")
         if "[剧本格式规范](剧本格式规范.md)" not in p6_text:
