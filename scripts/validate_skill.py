@@ -210,7 +210,7 @@ def validate(skill_root: Path) -> list[str]:
             "稿件产物 ID", "稿件版本", "验收范围",
             "委托/交付要求版本及状态", "P0-SPEC 版本及状态",
             "P4 总纲版本及批准状态", "实际读取覆盖", "总体结论",
-            'document_field(review_text, "唯一被验收版本") == script.version', "依据文件及条款/节点", "实际差异与正文证据", "严重度",
+            "唯一被验收版本", "依据文件及条款/节点", "实际差异与正文证据", "严重度",
         ):
             if required_field not in p7_template_text:
                 errors.append(f"P7 report template is missing acceptance evidence field: {required_field}.")
