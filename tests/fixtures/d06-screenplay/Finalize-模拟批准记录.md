@@ -6,7 +6,7 @@
 - 模拟目标稿件 ID：TEST-P6-SCRIPT-E001
 - 模拟目标版本：v2
 - 模拟定稿范围：E001
-- 模拟 P7 报告 ID：TEST-P7-REVIEW-E001-v2
+- 模拟 P7 报告 ID：P7-REVIEW-E001-v2
 - 模拟 P7 结论：通过
 - 模拟作者批准记录：TEST-ONLY：测试执行者批准将 TEST-P6-SCRIPT-E001 v2 作为 Finalize 正向路径测试输入。
 - 模拟目标状态：APPROVED
