@@ -319,5 +319,91 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertTrue(any("只有“通过”可交 Finalize" in e for e in self.errors()))
 
 
+    def test_project_finalize_gate_accepts_only_exact_matching_p7_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "script.md").write_text("script", encoding="utf-8")
+            (root / "review.md").write_text(
+                "- 稿件产物 ID：P6-SCRIPT-E001\n"
+                "- 稿件版本：v2\n"
+                "- 验收范围：E001\n"
+                "- 总体结论：通过\n"
+                "- 唯一被验收版本：v2\n",
+                encoding="utf-8",
+            )
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "REVIEW", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
+            errors: list[str] = []
+            resolved = project_contracts.check_finalize_gate(
+                root,
+                {target.artifact_id: target, script.artifact_id: script, review.artifact_id: review},
+                errors,
+            )
+            self.assertEqual(errors, [])
+            self.assertEqual(resolved, (target, script, review))
+
+    def test_project_finalize_gate_rejects_conditional_p7_result(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "script.md").write_text("script", encoding="utf-8")
+            (root / "review.md").write_text(
+                "- 稿件产物 ID：P6-SCRIPT-E001\n"
+                "- 稿件版本：v2\n"
+                "- 验收范围：E001\n"
+                "- 总体结论：附条件通过/待补证\n",
+                encoding="utf-8",
+            )
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "REVIEW", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_gate(
+                root,
+                {target.artifact_id: target, script.artifact_id: script, review.artifact_id: review},
+                errors,
+            )
+            self.assertTrue(any("当前匹配数：0" in error for error in errors))
+
+    def test_project_finalize_gate_rejects_target_version_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "script.md").write_text("script", encoding="utf-8")
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "REVIEW", "v3", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_gate(
+                root, {target.artifact_id: target, script.artifact_id: script}, errors
+            )
+            self.assertTrue(any("路径、版本和范围完全匹配" in error for error in errors))
+
+    def test_project_finalize_checklist_requires_matching_report_and_author_record(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "final-check.md").write_text(
+                "- 目标稿件产物 ID：P6-SCRIPT-E001\n"
+                "- 目标稿件版本：v2\n"
+                "- 定稿范围：E001\n"
+                "- 对应 P7-REVIEW ID：P7-REVIEW-E001-v2\n"
+                "- P7 验收结论：通过\n"
+                "- 作者明确批准记录：作者于 2026-12-15 明确批准 P6-SCRIPT-E001 v2，范围 E001。\n",
+                encoding="utf-8",
+            )
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "REVIEW", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
+            checklist = project_contracts.Artifact("FINAL-CHECK", "final-check.md", "FINAL", "f1", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_checklist(
+                root,
+                {checklist.artifact_id: checklist},
+                target,
+                script,
+                review,
+                errors,
+            )
+            self.assertEqual(errors, [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
