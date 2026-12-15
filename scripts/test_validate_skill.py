@@ -44,7 +44,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_missing_stable_method_heading_is_detected(self) -> None:
         self.edit(
             "references/P6-剧本创作.md",
-            "#### `P6-M6-L02`｜叙事密度、晚进与早出",
+            "#### `P6-M6-L02`｜正文表演时长估算",
             "#### `P6-M6-LXX`｜叙事密度、晚进与早出",
         )
         self.assertTrue(any("P6 must define exactly one stable method heading" in e for e in self.errors()))
@@ -60,7 +60,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_missing_controller_route_is_detected(self) -> None:
         self.edit(
             "SKILL.md",
-            "涉及共享表演节拍、顺序行动/反应/沉默/转场及估算/实测边界时必读并执行 P6-M6-L03。",
+            "涉及 M4 已设计的行动并行关系计时、共享时段核算及排演实测校准时必读并执行 P6-M6-L03；叙事时间、密度、晚进早出和戏剧节拍设计分别回 M3/M4。",
             "删除了共享表演节拍路由。",
         )
         self.assertTrue(any("SKILL.md is missing mandatory M6/M7/self-check routing" in e for e in self.errors()))
@@ -132,6 +132,30 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         resource = (self.skill_root / "references" / "action-performance.md").read_text(encoding="utf-8")
         self.assertIn("## P6-M4-L07｜视听行动取舍、专业协同精修与整场回查", resource)
         self.assertIn("| `P6-M4-L07` | 视听行动取舍、专业协同精修与整场回查 |", stage)
+
+    def test_m6_only_checks_existing_draft_spec_and_timing(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        self.assertIn("M6 只核对已经写出的正文，不设计戏剧", text)
+        self.assertIn("P6-M6-L01", text)
+        self.assertIn("正文体量与交付规格核对", text)
+        self.assertIn("正文表演时长估算", text)
+        self.assertIn("既有行动并行关系的计时与实测校准", text)
+        self.assertNotIn("叙事时间调度", text)
+        self.assertNotIn("叙事密度、晚进与早出", text)
+
+    def test_m7_is_triggered_by_actual_scope_and_reuses_existing_ledger(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        self.assertIn("仅核对本次正文实际涉及/影响的事项", text)
+        self.assertIn("项目已经建立 P5-NARRATIVE-LEDGER", text)
+        self.assertIn("不创建、不补造、不强行执行", text)
+        self.assertIn("不自动升级为全量连续性审查", text)
+        self.assertNotIn("九类连续性状态核验", text)
+
+    def test_skill_routes_m6_creation_methods_back_to_m3_m4(self) -> None:
+        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("叙事时间、密度、晚进早出和戏剧节拍设计分别回 M3/M4", text)
+        self.assertIn("已写正文的表演时长估算", text)
+        self.assertIn("本次正文实际影响既有 N/H/FB/P/O 事项时", text)
 
     def test_duplicate_project_ledger_prohibition_is_detected(self) -> None:
         path = self.skill_root / "SKILL.md"
