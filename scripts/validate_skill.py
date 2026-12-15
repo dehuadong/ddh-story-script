@@ -735,7 +735,7 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append(f"P7 final-acceptance contract is missing: {required_rule}.")
         if "P6-V-READ 是作者交稿前自检，不能替代本阶段独立审查" not in p7_text:
             errors.append("P7 must preserve the independent-review boundary from P6-V-READ.")
-        if "不评价剧本艺术表达优劣" not in p7_text:
+        if "不负责评价剧本艺术表达优劣" not in p7_text:
             errors.append("P7 must not duplicate P6 creative-quality review.");
         if "P5-UNIT-*" not in project_contracts.APPROVED_INPUTS.get("P7", ()):
             errors.append("Project-time P7 validation must require an approved P5 unit outline.")
