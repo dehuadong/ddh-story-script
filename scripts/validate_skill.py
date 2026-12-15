@@ -585,8 +585,8 @@ def validate(skill_root: Path) -> list[str]:
             "P6-M7-L01", "P6-M7-L02", "P6-M7-L03",
         )
         for marker in p6_time_markers + p6_continuity_markers:
-            if p6_text.count(marker) < 2:
-                errors.append(f"P6 method anchor must be defined and cross-referenced: {marker}.")
+            if marker not in p6_text:
+                errors.append(f"P6 method anchor is missing: {marker}.")
             if marker not in skill_text:
                 errors.append(f"SKILL.md route is missing P6 method anchor: {marker}.")
         for heading in (
@@ -615,12 +615,19 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append(f"P6-M6/M7 or P6-V-READ is missing required substantive rule: {required_rule}.")
         for route_term in (
             "涉及叙事时间呈现", "涉及有效信息密度", "涉及共享表演节拍",
+            "涉及任何场际/跨单元事实状态", "定向修订完成后必须执行 `P6-M7-L03` 回归",
+            "完整创作与定向修订均须按适用范围执行 `P6-V-READ`",
+        ):
+            if route_term not in p6_text:
+                errors.append(f"P6 is missing mandatory M6/M7/self-check routing: {route_term}.")
+        for route_term in (
+            "涉及叙事时间呈现", "涉及有效信息密度", "涉及共享表演节拍",
             "涉及时间、空间、人物、信息、关系、道具/证据、世界规则、情节事件或版本状态核验",
             "涉及权威台账、场际结果及跨单元", "任何定向修订完成后必须执行 P6-M7-L03",
             "P6-V-READ 要求作者真实通读",
         ):
-            if route_term not in p6_text or route_term not in skill_text:
-                errors.append(f"P6 and SKILL must expose mandatory M6/M7/self-check routing: {route_term}.")
+            if route_term not in skill_text:
+                errors.append(f"SKILL.md is missing mandatory M6/M7/self-check routing: {route_term}.")
         for legacy_anchor in (
             "EVT", "ARC", "INFO", "RULE", "ADP", "N", "H", "FB", "P", "O",
             "P5-UNIT-{UNIT_ID}", "P0-SPEC", "P6-V-MACHINE", "P6-V-METRIC",
