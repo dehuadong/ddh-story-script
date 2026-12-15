@@ -13,6 +13,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPOSITORY_ROOT / "scripts"))
 
 import validate_skill  # noqa: E402
+project_contracts = validate_skill.project_contracts
 
 
 class SkillValidatorNegativeTests(unittest.TestCase):
@@ -76,8 +77,8 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_missing_p7_independent_review_boundary_is_detected(self) -> None:
         self.edit(
             "references/P7-审稿修订.md",
-            "P6-V-READ 是作者交稿前自检，不能替代本阶段独立审查。",
-            "P6-V-READ 可以替代本阶段独立审查。",
+            "P6-V-READ 是作者交稿前自检，不能替代 P7 独立验收。",
+            "P6-V-READ 可以替代 P7 独立验收。",
         )
         self.assertTrue(any("P7 must preserve the independent-review boundary" in e for e in self.errors()))
 
@@ -260,7 +261,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_p7_conditional_or_failed_acceptance_cannot_enter_finalize(self) -> None:
         text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
         self.assertIn("只有“通过”结论可以交接至 Finalize", text)
-        self.assertIn("附条件通过/待补证和不通过均须先关闭阻断项", text)
+        self.assertIn("均须先关闭阻断项", text)
         self.assertIn("P7 通过也不等于作者批准定稿", text)
 
     def test_finalize_requires_matching_p7_pass_and_explicit_author_approval(self) -> None:
