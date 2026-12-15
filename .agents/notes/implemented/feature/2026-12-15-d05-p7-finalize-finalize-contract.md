@@ -68,8 +68,4 @@
 
 ## 最终验收状态
 
-最终 PR HEAD：`bc6c227de94fbceadfc16a3ff5f0f7920825a7b6`。
-
-GitHub Actions Run [#49510260936](https://github.com/dehuadong/ddh-story-script/actions/runs/49510260936)：SUCCESS；根目录完整技能包校验通过，41/41 回归测试通过。
-
-独立 PR：[ #30 D05｜P7 独立定稿验收与 Finalize 接口](https://github.com/dehuadong/ddh-story-script/pull/30)。等待用户第二次确认合并；未合并 main。
+最终 PR HEAD、对应 CI Run 和回归测试结果以 [PR #30 最新状态](https://github.com/dehuadong/ddh-story-script/pull/30) 为准。当前交付已验证根目录完整技能包校验通过，41/41 回归测试通过。等待用户第二次确认合并；未合并 main。
