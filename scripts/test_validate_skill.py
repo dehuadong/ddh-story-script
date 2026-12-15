@@ -374,12 +374,12 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             root = Path(directory)
             (root / "script.md").write_text("script", encoding="utf-8")
             (root / "review.md").write_text(
-                "- 报告 ID：P7-REVIEW-E001-v1\\n"
-                "- 稿件产物 ID：P6-SCRIPT-E001\\n"
-                "- 稿件版本：v2\\n"
-                "- 验收范围：E001\\n"
-                "- 总体结论：通过\\n"
-                "- 唯一被验收版本：v2\\n",
+                "- 报告 ID：P7-REVIEW-E001-v1\n"
+                "- 稿件产物 ID：P6-SCRIPT-E001\n"
+                "- 稿件版本：v2\n"
+                "- 验收范围：E001\n"
+                "- 总体结论：通过\n"
+                "- 唯一被验收版本：v2\n",
                 encoding="utf-8",
             )
             target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
