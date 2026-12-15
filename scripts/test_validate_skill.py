@@ -405,5 +405,24 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             self.assertEqual(errors, [])
 
 
+    def test_project_p7_requires_approved_commission_and_outline(self) -> None:
+        self.assertEqual(
+            project_contracts.INPUTS["P7"],
+            ("P0-SPEC", "P4-OUTLINE", "P6-SCRIPT-*", "P5-UNIT-*"),
+        )
+        self.assertEqual(
+            project_contracts.APPROVED_INPUTS["P7"],
+            ("P0-SPEC", "P4-OUTLINE", "P5-UNIT-*"),
+        )
+
+    def test_validator_rejects_missing_approved_p7_baseline_inputs(self) -> None:
+        self.edit(
+            "scripts/validate_project.py",
+            '"P7": ("P0-SPEC", "P4-OUTLINE", "P5-UNIT-*"),',
+            '"P7": ("P5-UNIT-*",),',
+        )
+        self.assertTrue(any("P7": ("P0-SPEC", "P4-OUTLINE", "P5-UNIT-*") in error for error in self.errors()))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
