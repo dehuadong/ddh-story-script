@@ -181,7 +181,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
     def test_p6_v_read_opinion_disposition_does_not_grant_edit_authority(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
-        for phrase in ("接受：", "部分接受：", "不采纳：", "待作者决定：", "意见接受不等于修改授权"):
+        for phrase in ("接受：", "部分接受：", "不采纳：", "待作者决定：", "意见处置不是改稿授权"):
             self.assertIn(phrase, text)
         self.assertIn("只有另行明确授权修改范围后才进入正文修改", text)
 
