@@ -284,6 +284,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             "P7/Finalize 必读路由",
             "只有“通过”可交 Finalize",
             "P7 通过不等于作者批准",
+            "`FINALIZE-TARGET` 与唯一 P6-SCRIPT 产物的路径/版本/范围完全一致且其状态为 `APPROVED`",
             "缺少任一条件不得标记 FINAL",
             "Finalize 只核对交接条件",
         ):
