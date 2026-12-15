@@ -401,7 +401,8 @@ def check_finalize_gate(root: Path, registry: dict[str, Artifact], errors: list[
             continue
         review_text = review_path.read_text(encoding="utf-8-sig")
         if (
-            document_field(review_text, "稿件产物 ID") == script.artifact_id
+            document_field(review_text, "报告 ID") == review.artifact_id
+            and document_field(review_text, "稿件产物 ID") == script.artifact_id
             and document_field(review_text, "稿件版本") == script.version
             and document_field(review_text, "验收范围") == script.scope
             and document_field(review_text, "总体结论") == "通过"
