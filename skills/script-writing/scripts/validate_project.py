@@ -80,6 +80,9 @@ class Artifact:
     artifact_id: str
     path_text: str
     status_text: str
+    version: str = ""
+    scope: str = ""
+    upstream: tuple[str, ...] = ()
 
 
 STRUCTURED_RECORD_CONTRACTS = {
@@ -191,7 +194,7 @@ def read_registry(index_path: Path, registry_path: Path | None = None) -> tuple[
             if artifact_id in registry:
                 errors.append(f"产物 ID 重复登记：{artifact_id}")
                 continue
-            registry[artifact_id] = Artifact(artifact_id, str(row["path"]), str(row["status"]))
+            registry[artifact_id] = Artifact(artifact_id, str(row["path"]), str(row["status"]), str(row["version"]), str(row["scope"]), tuple(row["upstream"]))
         return registry, errors
     if registry_path is not None:
         return {}, [f"找不到指定的项目产物注册表：{json_path}"]
