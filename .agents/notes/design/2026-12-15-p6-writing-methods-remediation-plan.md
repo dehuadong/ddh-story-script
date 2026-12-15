@@ -23,16 +23,16 @@
 | 文件（技能根 skills/script-writing/） | 设计职责 |
 |---|---|
 | references/P6-剧本创作.md | P6-M 共同契约、完整/定向调用、P6-M1—P6-M5 入口和 L 层级定位、P6-M6/P6-M7 完整方法、自检交接；保留非本范围段落 |
-| p6-writing/scene-dramaturgy.md | P6-M1：场景功能、局部因果、戏剧化、逐场写作与协同精修 |
-| p6-writing/character-conflict.md | P6-M2：人物动机、主动性、关系、权力、冲突发展与戏剧选择 |
-| p6-writing/narrative-emotion.md | P6-M3：叙事聚焦、信息差、悬念与反转、情感体验、局部开场结尾 |
-| p6-writing/action-performance.md | P6-M4：行动、反应、表演、节拍、影视化与场际衔接 |
-| p6-writing/dialogue-writing.md | P6-M5：声音、台词行动、潜台词、说明转化、压缩验证 |
+| scene-dramaturgy.md | P6-M1：场景功能、局部因果、戏剧化、逐场写作与协同精修 |
+| character-conflict.md | P6-M2：人物动机、主动性、关系、权力、冲突发展与戏剧选择 |
+| narrative-emotion.md | P6-M3：叙事聚焦、信息差、悬念与反转、情感体验、局部开场结尾 |
+| action-performance.md | P6-M4：行动、反应、表演、节拍、影视化与场际衔接 |
+| dialogue-writing.md | P6-M5：声音、台词行动、潜台词、说明转化、压缩验证 |
 | SKILL.md | P6 路由及必读资源声明、目标方法瞄点、必要 P7 指向同步；不复制专业方法正文 |
 | scripts/validate_skill.py | 同步新增 P6-M2/P6-M3 及 L 层级、资源链接和必读路径，保留原有实质规则；仅移除对 P6-M2/P6-M3 编号本身的禁止，继续禁止媒介/分集形态分支，不判断文学质量 |
 | references/P7-审稿修订.md | 仅在旧 P6-M4 引用不再足以定位时补充对应方法指向，保持 P7 职责及授权契约。无需改变则不修改。 |
 
-目录边界：`p6-writing/` 与 `references/` 在 `skills/script-writing/` 内平级，`references/` 保留既有阶段规范；五份 P6 专业资源统一置于 `p6-writing/`，不在 `references/` 下创建专业方法子目录。由 `references/P6-剧本创作.md` 使用 `../p6-writing/<文件名>.md` 相对链接引用；由技能根 `SKILL.md` 使用 `p6-writing/<文件名>.md` 引用。校验器须按技能根路径检查实际资源和链接，不假定所有专业资源位于 `references/`。
+目录边界：五份专业资源文件直接位于 `skills/script-writing/` 根目录，与 `references/` 目录平级；不创建 `p6-writing/` 或其他中间目录。`references/` 保留现有阶段规范。由 `references/P6-剧本创作.md` 使用 `../<文件名>.md` 相对链接引用；由技能根 `SKILL.md` 使用 `<文件名>.md` 引用。校验器按技能根下实际资源文件及链接核验，不假定所有专业资源位于 `references/`。
 
 其它文件不在默认改动列表。若后续发现必须改模板/项目校验器/上游接口，记录证据并回方案审批。P6 的已有机械门禁不得被源 P9 的手动校验政策覆盖。
 
