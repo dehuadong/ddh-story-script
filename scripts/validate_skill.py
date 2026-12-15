@@ -8,6 +8,12 @@ import re
 import sys
 from pathlib import Path
 
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+SKILL_ROOT = REPOSITORY_ROOT / "skills" / "script-writing"
+PROJECT_SCRIPTS = SKILL_ROOT / "scripts"
+sys.path.insert(0, str(PROJECT_SCRIPTS))
+
 import validate_project as project_contracts
 
 
@@ -41,6 +47,7 @@ REQUIRED_REFERENCES = (
     "character-conflict.md",
     "narrative-emotion.md",
     "action-performance.md",
+    "dialogue-writing.md",
 )
 INPUT_CONTRACTS = {
     "P0-立项与素材.md": ("CHAT-REQUEST", "PROJECT-INDEX", "P0-SOURCES", "SRC-{SOURCE_ID}"),
@@ -530,6 +537,36 @@ def validate(skill_root: Path) -> list[str]:
                     errors.append(f"P6-M4 resource must preserve the migrated substantive constraint: {rule}.")
             if any(transition in text for text in (p6_text, skill_text, action_text) for transition in ("尚未迁移", "现行未迁移", "待迁移的环境声音", "现行配套约束")):
                 errors.append("P6-M4 must not retain the superseded partial-migration instructions.")
+        # P6-M5: three complete dialogue-writing groups and mandatory routes.
+        dialogue_resource = skill_root / "references" / "dialogue-writing.md"
+        dialogue_markers = tuple(f"P6-M5-L{number:02d}" for number in range(1, 4))
+        if not re.search(r"必须完整阅读 \[对白与人物语言创作\]\(dialogue-writing\.md\)", p6_text):
+            errors.append("P6 must obligatorily route dialogue and character-voice tasks to the complete P6-M5 resource.")
+        if not re.search(r"必须完整读取 \[references/dialogue-writing\.md\]\(references/dialogue-writing\.md\)", skill_text):
+            errors.append("SKILL.md must obligatorily link the complete P6-M5 resource.")
+        if dialogue_resource.is_file():
+            dialogue_text = dialogue_resource.read_text(encoding="utf-8-sig")
+            found = re.findall(r"(?m)^## (P6-M5-L[0-9]+)｜", dialogue_text)
+            if tuple(found) != dialogue_markers:
+                errors.append("P6-M5 resource must have exactly three unique stable method headings in order.")
+            for marker in dialogue_markers:
+                if marker not in p6_text:
+                    errors.append(f"P6-M5 route is missing method marker: {marker}.")
+            for required in (
+                "遮去姓名后", "不能/不愿直说的具体原因", "对手的真实回应",
+                "有功能的直白台词", "称呼随身份、关系、场合和情绪变化",
+                "只诊断时给出文本证据", "原著台词",
+            ):
+                if required not in dialogue_text:
+                    errors.append(f"P6-M5 resource is missing substantive dialogue method: {required}.")
+            for peer_name, peer_resource in (("P6-M1", scene_resource), ("P6-M2", character_resource), ("P6-M3", narrative_resource), ("P6-M4", action_resource)):
+                if peer_resource.is_file() and "[对白与人物语言创作](dialogue-writing.md)" not in peer_resource.read_text(encoding="utf-8-sig"):
+                    errors.append(f"{peer_name} must obligatorily link the complete P6-M5 dialogue-writing resource for collaboration.")
+        if not re.search(r"(?m)^### `P6-M5`｜对白与人物语言创作$", p6_text):
+            errors.append("P6-M5 must have one stable common dialogue-method heading.")
+        if "P6-M5-L01" not in skill_text or "P6-M5-L03" not in skill_text:
+            errors.append("SKILL.md must identify the complete P6-M5 method range.")
+
         if "templates/剧本正文.md" not in p6_text:
             errors.append("P6产物契约 must identify the screenplay-body template.")
         if "[剧本格式规范](剧本格式规范.md)" not in p6_text:
@@ -754,8 +791,8 @@ def main() -> int:
         "skill_root",
         nargs="?",
         type=Path,
-        default=Path(__file__).resolve().parents[1],
-        help="Skill directory (defaults to the parent directory of scripts/).",
+        default=SKILL_ROOT,
+        help="Skill directory (defaults to skills/script-writing in the repository).",
     )
     args = parser.parse_args()
     skill_root = args.skill_root.resolve()
