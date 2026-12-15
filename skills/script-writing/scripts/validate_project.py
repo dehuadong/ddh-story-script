@@ -449,15 +449,18 @@ def check_finalize_checklist(root: Path, registry: dict[str, Artifact], target: 
         if actual != value:
             errors.append(f"{context} 的 {label} 必须与 P7 通过报告及 FINALIZE-TARGET 一致：应为 {value!r}，实际为 {actual!r}。")
     approval = document_field(text, "作者明确批准记录")
-    scope_approval = re.search(
-        rf"(?:范围|scope)\s*[：:]?\s*{re.escape(script.scope)}(?:\b|$)",
-        approval,
-        flags=re.IGNORECASE,
+    scope_markers = (
+        f"范围 {script.scope}",
+        f"范围：{script.scope}",
+        f"范围:{script.scope}",
+        f"scope {script.scope}",
+        f"scope:{script.scope}",
     )
+    scope_approved = any(marker.lower() in approval.lower() for marker in scope_markers)
     if approval and (
         script.artifact_id not in approval
         or script.version not in approval
-        or scope_approval is None
+        or not scope_approved
     ):
         errors.append(f"{context} 的作者明确批准记录必须明确指向目标稿件 ID、版本和范围：{script.artifact_id} / {script.version} / {script.scope}。")
 
