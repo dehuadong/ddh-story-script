@@ -209,7 +209,7 @@ def validate(skill_root: Path) -> list[str]:
         for required_field in (
             "稿件产物 ID", "稿件版本", "验收范围",
             "委托/交付要求版本及状态", "P0-SPEC 版本及状态",
-            "P4 总纲版本及批准状态", "实际读取覆盖", "总体结论",
+            "P4 总纲版本及批准状态", "对应 P5 单元大纲版本及批准状态", "实际读取覆盖", "总体结论",
             "唯一被验收版本", "依据文件及条款/节点", "实际差异与正文证据", "严重度",
         ):
             if required_field not in p7_template_text:
@@ -233,6 +233,7 @@ def validate(skill_root: Path) -> list[str]:
             "def check_finalize_checklist(",
             'document_field(review_text, "总体结论") == "通过"',
             "唯一被验收版本",
+            "对应 P5 单元大纲版本及批准状态",
             "FINALIZE-TARGET 必须与唯一一个 P6-SCRIPT",
             '"P7": ("P0-SPEC", "P4-OUTLINE", "P5-UNIT-*")',
             "作者明确批准记录必须明确指向目标稿件 ID 和版本",
