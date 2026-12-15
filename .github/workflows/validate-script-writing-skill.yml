@@ -1,0 +1,49 @@
+name: Validate script-writing skill
+
+on:
+  pull_request:
+    branches:
+      - main
+      - implementation/p6-writing-methods
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  push:
+    branches:
+      - "implementation/p6-*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-script-writing-skill-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-skill-package:
+    name: Validate complete skill package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run complete skill-package validator
+        working-directory: .
+        run: python scripts/validate_skill.py
+
+      - name: Run validator negative regression tests
+        working-directory: .
+        run: python scripts/test_validate_skill.py
+
+      - name: Run D06 test-only screenplay fixture checks
+        working-directory: .
+        run: python scripts/test_d06_fixtures.py

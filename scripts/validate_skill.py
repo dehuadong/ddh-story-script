@@ -8,6 +8,12 @@ import re
 import sys
 from pathlib import Path
 
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+SKILL_ROOT = REPOSITORY_ROOT / "skills" / "script-writing"
+PROJECT_SCRIPTS = SKILL_ROOT / "scripts"
+sys.path.insert(0, str(PROJECT_SCRIPTS))
+
 import validate_project as project_contracts
 
 
@@ -19,7 +25,7 @@ EXPECTED_STAGES = (
     "P4-故事总纲.md",
     "P5-单元规划.md",
     "P6-剧本创作.md",
-    "P7-审稿修订.md",
+    "P7-剧本验收.md",
 )
 EXPECTED_STAGE_DIRS = (
     "P0-立项与素材/",
@@ -29,7 +35,7 @@ EXPECTED_STAGE_DIRS = (
     "P4-故事总纲/",
     "P5-单元规划/",
     "P6-剧本创作/",
-    "P7-审稿修订/",
+    "P7-剧本验收/",
 )
 REQUIRED_REFERENCES = (
     "剧本格式规范.md",
@@ -37,6 +43,11 @@ REQUIRED_REFERENCES = (
     "输入定位与读取.md",
     "Finalize-定稿归档.md",
     "阶段瞄点使用.md",
+    "scene-dramaturgy.md",
+    "character-conflict.md",
+    "narrative-emotion.md",
+    "action-performance.md",
+    "dialogue-writing.md",
 )
 INPUT_CONTRACTS = {
     "P0-立项与素材.md": ("CHAT-REQUEST", "PROJECT-INDEX", "P0-SOURCES", "SRC-{SOURCE_ID}"),
@@ -46,7 +57,7 @@ INPUT_CONTRACTS = {
     "P4-故事总纲.md": ("P3-STORY", "P0-SPEC", "P4-OUTLINE"),
     "P5-单元规划.md": ("P4-OUTLINE", "P0-SPEC", "P5-UNIT-{UNIT_ID}"),
     "P6-剧本创作.md": ("P5-UNIT-{UNIT_ID}", "P0-SPEC", "P4-OUTLINE", "P6-SCRIPT-{UNIT_ID}", "P5-NARRATIVE-LEDGER"),
-    "P7-审稿修订.md": ("P6-SCRIPT-{UNIT_ID}", "P5-UNIT-{UNIT_ID}", "P0-SPEC", "P5-NARRATIVE-LEDGER"),
+    "P7-剧本验收.md": ("P6-SCRIPT-{UNIT_ID}", "P4-OUTLINE", "P5-UNIT-{UNIT_ID}", "P0-SPEC", "P5-NARRATIVE-LEDGER"),
 }
 OUTPUT_CONTRACTS = {
     "P0-立项与素材.md": ("P0-SPEC", "PROJECT-INDEX", "P0-SOURCES"),
@@ -56,7 +67,7 @@ OUTPUT_CONTRACTS = {
     "P4-故事总纲.md": ("P4-OUTLINE", "P4-CHAR-{CHAR_ID}", "WORLD-KB-INDEX", "PEOPLE-REL-INDEX"),
     "P5-单元规划.md": ("P5-UNIT-{UNIT_ID}", "P5-SCENES-{UNIT_ID}", "P5-NARRATIVE-LEDGER"),
     "P6-剧本创作.md": ("P6-SCRIPT-WHOLE", "P6-SCRIPT-{UNIT_ID}"),
-    "P7-审稿修订.md": ("P7-REVIEW-{SCOPE}-{VERSION}",),
+    "P7-剧本验收.md": ("P7-REVIEW-{SCOPE}-{VERSION}",),
 }
 PHASE_LAYERS = {
     "P0-立项与素材.md": ("L1", "L2", "L3", "L4", "L5"),
@@ -66,7 +77,7 @@ PHASE_LAYERS = {
     "P4-故事总纲.md": ("L2", "L4"),
     "P5-单元规划.md": ("L2", "L3", "L4"),
     "P6-剧本创作.md": (),
-    "P7-审稿修订.md": ("L2", "L3", "L4", "L5"),
+    "P7-剧本验收.md": ("L2", "L3", "L4", "L5"),
 }
 INTERNAL_MARKERS = {
     "P0-立项与素材.md": ("P0-D-PROFILE", "P0-D-REGISTRY", "P0-D-SOURCE", "P0-G-READY"),
@@ -75,8 +86,8 @@ INTERNAL_MARKERS = {
     "P3-故事构建.md": ("P3-M-STORY", "P3-D-SCOPE"),
     "P4-故事总纲.md": ("P4-D-BASELINE", "P4-M-OUTLINE", "P4-D-STATE"),
     "P5-单元规划.md": ("P5-D-UNIT-MAP", "P5-M-SEGMENT", "P5-D-UNIT-LEDGER"),
-    "P6-剧本创作.md": ("P6-M1", "P6-M4", "P6-M5", "P6-M6", "P6-M7", "P6-V-MACHINE", "P6-V-READ"),
-    "P7-审稿修订.md": ("P7-V-REGRESSION", "P7-M-REVIEW", "P7-D-FINDINGS"),
+    "P6-剧本创作.md": ("P6-M1", "P6-M2", "P6-M3", "P6-M4", "P6-M5", "P6-M6", "P6-M7", "P6-V-MACHINE", "P6-V-READ"),
+    "P7-剧本验收.md": ("P7-V-REGRESSION", "P7-M-REVIEW", "P7-D-FINDINGS"),
 }
 CONTROL_INPUTS = {
     "P0": ("CHAT-REQUEST", "PROJECT-INDEX"),
@@ -86,7 +97,7 @@ CONTROL_INPUTS = {
     "P4": ("P3-STORY", "P0-SPEC"),
     "P5": ("P4-OUTLINE", "P0-SPEC", "P5-UNIT-{UNIT_ID}"),
     "P6": ("P5-UNIT-{UNIT_ID}", "P4-OUTLINE", "P6-SCRIPT-{UNIT_ID}", "P0-SPEC", "P5-NARRATIVE-LEDGER"),
-    "P7": ("P6-SCRIPT-{UNIT_ID}", "P5-UNIT-{UNIT_ID}", "P0-SPEC", "P5-NARRATIVE-LEDGER"),
+    "P7": ("P6-SCRIPT-{UNIT_ID}", "P4-OUTLINE", "P5-UNIT-{UNIT_ID}", "P0-SPEC", "P5-NARRATIVE-LEDGER"),
     "Finalize": ("FINALIZE-TARGET",),
 }
 PHASE_TEMPLATES = {
@@ -97,7 +108,7 @@ PHASE_TEMPLATES = {
     "P4": ("故事总纲.md", "人物档案.md"),
     "P5": ("单元大纲.md", "分场提纲.md", "叙事信息台账.md"),
     "P6": ("剧本正文.md",),
-    "P7": ("审查报告.md",),
+    "P7": ("剧本验收报告.md",),
     "Finalize": ("定稿检查单.md",),
 }
 MARKDOWN_LINK = re.compile(r"\]\((?P<target>[^)\s]+)(?:\s+[^)]*)?\)")
@@ -191,6 +202,46 @@ def validate(skill_root: Path) -> list[str]:
         for phase in ("output", "handoff"):
             if f"--stage Finalize --phase {phase}" not in finalize_text:
                 errors.append(f"Finalize method is missing the Finalize/{phase} project-validation command.")
+
+    p7_template = skill_root / "templates" / "剧本验收报告.md"
+    if p7_template.is_file():
+        p7_template_text = p7_template.read_text(encoding="utf-8-sig")
+        for required_field in (
+            "稿件产物 ID", "稿件版本", "验收范围",
+            "委托/交付要求版本及状态", "P0-SPEC 版本及状态",
+            "P4 总纲版本及批准状态", "对应 P5 单元大纲版本及批准状态", "实际读取覆盖", "总体结论",
+            "唯一被验收版本", "依据文件及条款/节点", "实际差异与正文证据", "严重度",
+        ):
+            if required_field not in p7_template_text:
+                errors.append(f"P7 report template is missing acceptance evidence field: {required_field}.")
+
+    finalize_template = skill_root / "templates" / "定稿检查单.md"
+    if finalize_template.is_file():
+        finalize_template_text = finalize_template.read_text(encoding="utf-8-sig")
+        for required_field in (
+            "目标稿件产物 ID", "目标稿件版本", "定稿范围",
+            "对应 P7-REVIEW ID", "P7 验收结论", "作者明确批准记录",
+        ):
+            if required_field not in finalize_template_text:
+                errors.append(f"Finalize checklist template is missing P7/author approval field: {required_field}.")
+
+    project_validator = skill_root / "scripts" / "validate_project.py"
+    if project_validator.is_file():
+        project_validator_text = project_validator.read_text(encoding="utf-8-sig")
+        for required_rule in (
+            "def check_finalize_gate(",
+            "def check_finalize_checklist(",
+            'document_field(review_text, "总体结论") == "通过"',
+            "唯一被验收版本",
+            "对应 P5 单元大纲版本及批准状态",
+            "FINALIZE-TARGET 必须与唯一一个 P6-SCRIPT",
+            '"P7": ("P0-SPEC", "P4-OUTLINE", "P5-UNIT-*")',
+            "作者明确批准记录必须明确指向目标稿件 ID、版本和范围",
+        ):
+            if required_rule not in project_validator_text:
+                errors.append(f"Project-time validator is missing the P7-to-Finalize gate: {required_rule}.")
+    else:
+        errors.append("Missing project-time validator: scripts/validate_project.py")
 
     directory_map = skill_root / "references" / "产物目录结构.md"
     directory_text = ""
@@ -402,12 +453,324 @@ def validate(skill_root: Path) -> list[str]:
     if p6_file.is_file():
         p6_text = p6_file.read_text(encoding="utf-8-sig")
         for marker in (
-            "P6-M1", "P6-M4", "P6-M5", "P6-M6", "P6-M7",
+            "P6-M1", "P6-M2", "P6-M3", "P6-M4", "P6-M5", "P6-M6", "P6-M7",
             "P6-V-MACHINE", "P6-V-READ", "P6-V-HARD", "P6-V-METRIC",
             "P6-V-DIALOGUE", "P6-V-PROP",
         ):
             if marker not in p6_text:
                 errors.append(f"P6 method is missing its stable method/check marker: {marker}.")
+        # P6-M1 professional resource: verify actual linked file, unique heading locations
+        # and the mandatory-reading route, not aesthetic quality of its text.
+        scene_resource = skill_root / "references" / "scene-dramaturgy.md"
+        scene_markers = tuple(f"P6-M1-L{number:02d}" for number in range(1, 6))
+        if not re.search(r"必须完整阅读\[场景戏剧化与逐场创作\]\(scene-dramaturgy\.md\)", p6_text):
+            errors.append("P6 must obligatorily route scene writing to the complete P6-M1 resource.")
+        if not re.search(r"必须完整读取 \[references/scene-dramaturgy\.md\]\(references/scene-dramaturgy\.md\)", skill_text):
+            errors.append("SKILL.md must obligatorily link the complete P6-M1 resource.")
+        if scene_resource.is_file():
+            scene_text = scene_resource.read_text(encoding="utf-8-sig")
+            found = re.findall(r"(?m)^## (P6-M1-L[0-9]+)｜", scene_text)
+            if tuple(found) != scene_markers:
+                errors.append("P6-M1 resource must have exactly five unique stable method headings in order.")
+            for marker in scene_markers:
+                if marker not in p6_text:
+                    errors.append(f"P6-M1 route is missing method marker: {marker}.")
+        if "P6-M1-L01" not in skill_text or "P6-M1-L05" not in skill_text:
+            errors.append("SKILL.md must identify the P6-M1 method range.")
+        # P6-M2 is a common professional-method module, not a medium/episode
+        # branch. Require its full linked resource and unique scoped L headings.
+        character_resource = skill_root / "references" / "character-conflict.md"
+        character_markers = tuple(
+            marker for group, count in ((1, 6), (2, 4), (3, 4))
+            for marker in (f"P6-M2-L{group:02d}",) + tuple(
+                f"P6-M2-L{group:02d}-L{number:02d}" for number in range(1, count + 1)
+            )
+        )
+        if not re.search(r"必须完整阅读\[人物、关系与戏剧冲突\]\(character-conflict\.md\)", p6_text):
+            errors.append("P6 must obligatorily route character/conflict tasks to the complete P6-M2 resource.")
+        if not re.search(r"必须完整读取 \[references/character-conflict\.md\]\(references/character-conflict\.md\)", skill_text):
+            errors.append("SKILL.md must obligatorily link the complete P6-M2 resource.")
+        if character_resource.is_file():
+            character_text = character_resource.read_text(encoding="utf-8-sig")
+            found = re.findall(r"(?m)^#{2,3} (P6-M2-L[0-9]+(?:-L[0-9]+)?)｜", character_text)
+            if tuple(found) != character_markers:
+                errors.append("P6-M2 resource must have exactly three groups and fourteen unique scoped method headings in order.")
+            if len(re.findall(r"(?m)^## P6-M2-L[0-9]+｜", character_text)) != 3 or len(re.findall(r"(?m)^### P6-M2-L[0-9]+-L[0-9]+｜", character_text)) != 14:
+                errors.append("P6-M2 group/method heading levels must match their scoped IDs.")
+            for marker in character_markers:
+                if f"`{marker}` |" not in p6_text:
+                    errors.append(f"P6-M2 route is missing method marker: {marker}.")
+        if "P6-M2-L01" not in skill_text or "P6-M2-L03" not in skill_text:
+            errors.append("SKILL.md must identify the P6-M2 method range.")
+        if scene_resource.is_file() and not re.search(r"必须完整阅读\[人物、关系与戏剧冲突\]\(character-conflict\.md\)", scene_text):
+            errors.append("P6-M1 must obligatorily call the complete P6-M2 resource for character/conflict collaboration.")
+        if re.findall(r"(?m)^### `P6-M2`｜([^\n]+)$", p6_text) != ["人物、关系与戏剧冲突"]:
+            errors.append("P6-M2 must have one common character/conflict heading, not a medium/episode branch.")
+        # P6-M3: four scoped groups, thirteen individual methods, and actual
+        # mandatory routes from the stage, controller and both peer resources.
+        narrative_resource = skill_root / "references" / "narrative-emotion.md"
+        narrative_markers = tuple(
+            marker for group, count in ((1, 3), (2, 5), (3, 3), (4, 2))
+            for marker in (f"P6-M3-L{group:02d}",) + tuple(
+                f"P6-M3-L{group:02d}-L{number:02d}" for number in range(1, count + 1)
+            )
+        )
+        if not re.search(r"必须完整阅读\[叙事、信息与情感\]\(narrative-emotion\.md\)", p6_text):
+            errors.append("P6 must obligatorily route narrative/emotion tasks to the complete P6-M3 resource.")
+        if not re.search(r"必须完整读取 \[references/narrative-emotion\.md\]\(references/narrative-emotion\.md\)", skill_text):
+            errors.append("SKILL.md must obligatorily link the complete P6-M3 resource.")
+        if narrative_resource.is_file():
+            narrative_text = narrative_resource.read_text(encoding="utf-8-sig")
+            found = re.findall(r"(?m)^#{2,3} (P6-M3-L[0-9]+(?:-L[0-9]+)?)｜", narrative_text)
+            if tuple(found) != narrative_markers:
+                errors.append("P6-M3 resource must have exactly four groups and thirteen unique scoped method headings in order.")
+            if len(re.findall(r"(?m)^## P6-M3-L[0-9]+｜", narrative_text)) != 4 or len(re.findall(r"(?m)^### P6-M3-L[0-9]+-L[0-9]+｜", narrative_text)) != 13:
+                errors.append("P6-M3 group/method heading levels must match their scoped IDs.")
+            for marker in narrative_markers:
+                if f"`{marker}` |" not in p6_text:
+                    errors.append(f"P6-M3 route is missing method marker: {marker}.")
+        if "P6-M3-L01" not in skill_text or "P6-M3-L04" not in skill_text:
+            errors.append("SKILL.md must identify the P6-M3 method range.")
+        for peer_name, peer_resource in (("P6-M1", scene_resource), ("P6-M2", character_resource)):
+            if peer_resource.is_file() and not re.search(r"必须完整阅读\[叙事、信息与情感\]\(narrative-emotion\.md\)", peer_resource.read_text(encoding="utf-8-sig")):
+                errors.append(f"{peer_name} must obligatorily call the complete P6-M3 resource for narrative/emotion collaboration.")
+        if re.findall(r"(?m)^### `P6-M3`｜([^\n]+)$", p6_text) != ["叙事、信息与情感"]:
+            errors.append("P6-M3 must have one common narrative/emotion heading, not a medium/episode branch.")
+        # P6-M4: seven groups and eleven scoped submethods; the complete
+        # professional resource carries the original action/continuity constraints.
+        action_resource = skill_root / "references" / "action-performance.md"
+        action_markers = tuple(
+            marker for group, count in ((1, 0), (2, 0), (3, 2), (4, 3), (5, 2), (6, 2), (7, 2))
+            for marker in (f"P6-M4-L{group:02d}",) + tuple(
+                f"P6-M4-L{group:02d}-L{number:02d}" for number in range(1, count + 1)
+            )
+        )
+        if not re.search(r"必须完整阅读\[戏剧行动与可表演场面\]\(action-performance\.md\)", p6_text):
+            errors.append("P6 must obligatorily route action/performance tasks to the complete P6-M4 resource.")
+        if not re.search(r"必须完整读取 \[references/action-performance\.md\]\(references/action-performance\.md\)", skill_text):
+            errors.append("SKILL.md must obligatorily link the complete P6-M4 resource.")
+        if action_resource.is_file():
+            action_text = action_resource.read_text(encoding="utf-8-sig")
+            found = re.findall(r"(?m)^#{2,3} (P6-M4-L[0-9]+(?:-L[0-9]+)?)｜", action_text)
+            if tuple(found) != action_markers:
+                errors.append("P6-M4 resource must have exactly seven groups and eleven unique scoped method headings in order.")
+            if len(re.findall(r"(?m)^## P6-M4-L[0-9]+｜", action_text)) != 7 or len(re.findall(r"(?m)^### P6-M4-L[0-9]+-L[0-9]+｜", action_text)) != 11:
+                errors.append("P6-M4 group/method heading levels must match their scoped IDs.")
+            for marker in action_markers:
+                if f"`{marker}` |" not in p6_text:
+                    errors.append(f"P6-M4 route is missing method marker: {marker}.")
+        if "P6-M4-L01" not in skill_text or "P6-M4-L07" not in skill_text:
+            errors.append("SKILL.md must identify the complete P6-M4 method range.")
+        for peer_name, peer_resource in (("P6-M1", scene_resource), ("P6-M2", character_resource), ("P6-M3", narrative_resource)):
+            if peer_resource.is_file() and not re.search(r"必须完整阅读\[戏剧行动与可表演场面\]\(action-performance\.md\)", peer_resource.read_text(encoding="utf-8-sig")):
+                errors.append(f"{peer_name} must obligatorily call the P6-M4 resource for action/performance collaboration.")
+        if action_resource.is_file():
+            for rule in (
+                "关键道具的初始位置、持有人、交接/使用过程及最终状态应可追溯",
+                "只在影响行动理解时交代人物起始位置、相互距离、朝向、移动方向/路径和必要障碍",
+                "只展开承担因果、人物、冲突、信息/情绪理解或连续性功能的动作",
+                "关键情节信息应有观众可见/可听的依据",
+                "无功能过场可简写，不添加装饰动作或逐帧拆动作",
+                "不机械写齐每一环",
+            ):
+                if rule not in action_text:
+                    errors.append(f"P6-M4 resource must preserve the migrated substantive constraint: {rule}.")
+            if any(transition in text for text in (p6_text, skill_text, action_text) for transition in ("尚未迁移", "现行未迁移", "待迁移的环境声音", "现行配套约束")):
+                errors.append("P6-M4 must not retain the superseded partial-migration instructions.")
+        # P6-M5: six complete dialogue-writing groups and mandatory routes.
+        dialogue_resource = skill_root / "references" / "dialogue-writing.md"
+        dialogue_markers = tuple(f"P6-M5-L{number:02d}" for number in range(1, 7))
+        if not re.search(r"必须完整阅读 \[对白与人物语言创作\]\(dialogue-writing\.md\)", p6_text):
+            errors.append("P6 must obligatorily route dialogue and character-voice tasks to the complete P6-M5 resource.")
+        if not re.search(r"必须完整读取 \[references/dialogue-writing\.md\]\(references/dialogue-writing\.md\)", skill_text):
+            errors.append("SKILL.md must obligatorily link the complete P6-M5 resource.")
+        if dialogue_resource.is_file():
+            dialogue_text = dialogue_resource.read_text(encoding="utf-8-sig")
+            found = re.findall(r"(?m)^## (P6-M5-L[0-9]+)｜", dialogue_text)
+            if tuple(found) != dialogue_markers:
+                errors.append("P6-M5 resource must have exactly six unique stable method headings in order.")
+            for marker in dialogue_markers:
+                if marker not in p6_text:
+                    errors.append(f"P6-M5 route is missing method marker: {marker}.")
+            for required in (
+                "遮去姓名后", "不能/不愿直说的具体原因", "对手的真实回应",
+                "有功能的直白台词", "称呼随身份、关系、场合和情绪变化",
+                "只诊断时给出文本证据", "原著台词",
+                "观众此刻必须知道的内容", "人物已知内容",
+                "不以“说明越少越好”作为质量标准",
+                "遮名测试", "直白复述测试", "删除测试",
+                "模拟朗读", "实际朗读/排演计时", "真实计时",
+                "整场回读", "前后回归", "实际正文收益",
+                "P7 独立审稿和 Finalize 定稿职责保持不变",
+            ):
+                if required not in dialogue_text:
+                    errors.append(f"P6-M5 resource is missing substantive dialogue method: {required}.")
+            for peer_name, peer_resource in (("P6-M1", scene_resource), ("P6-M2", character_resource), ("P6-M3", narrative_resource), ("P6-M4", action_resource)):
+                if peer_resource.is_file() and "[对白与人物语言创作](dialogue-writing.md)" not in peer_resource.read_text(encoding="utf-8-sig"):
+                    errors.append(f"{peer_name} must obligatorily link the complete P6-M5 dialogue-writing resource for collaboration.")
+        if not re.search(r"(?m)^### `P6-M5`｜对白与人物语言创作$", p6_text):
+            errors.append("P6-M5 must have one stable common dialogue-method heading.")
+        if "P6-M5-L01" not in skill_text or "P6-M5-L06" not in skill_text:
+            errors.append("SKILL.md must identify the complete P6-M5 method range.")
+        for route_term in ("说明性台词转化", "台词压缩与朗读检验", "角色声纹与整场精修回归"):
+            if route_term not in p6_text or route_term not in skill_text:
+                errors.append(f"P6 and SKILL must expose the P6-M5 routing capability: {route_term}.")
+
+        # P6-M6/M7: preserve six stable anchors while enforcing the narrowed
+        # post-draft measurement, evidence-sync and targeted-regression contracts.
+        p6_time_markers = ("P6-M6-L01", "P6-M6-L02", "P6-M6-L03")
+        p6_continuity_markers = ("P6-M7-L01", "P6-M7-L02", "P6-M7-L03")
+        for marker in p6_time_markers + p6_continuity_markers:
+            if marker not in p6_text:
+                errors.append(f"P6 method anchor is missing: {marker}.")
+            if marker not in skill_text:
+                errors.append(f"SKILL.md route is missing P6 method anchor: {marker}.")
+        for heading in (
+            "### `P6-M6-L01`｜正文体量与交付规格核对",
+            "### `P6-M6-L02`｜正文表演时长估算",
+            "### `P6-M6-L03`｜既有行动并行关系的计时与实测校准",
+            "### `P6-M7-L01`｜本次正文依据与局部连续性核对",
+            "### `P6-M7-L02`｜既有 P5 叙事信息台账的实际状态同步",
+            "### `P6-M7-L03`｜修订影响范围定向回归",
+        ):
+            if p6_text.count(heading) != 1:
+                errors.append(f"P6 must define exactly one stable method heading: {heading}.")
+        for required_rule in (
+            "M6 只核对已经写出的正文，不设计戏剧",
+            "硬性边界、目标值和参考值",
+            "没有这些依据时，报告可核验的正文/对白字符数",
+            "真实共享时段只计一次",
+            "只有实际执行且有计时记录才标记为实测",
+            "不要求对未涉及的事实类型逐项填表",
+            "区分正文执行错误、上游依据缺项/冲突和资料未知",
+            "项目已经建立 `P5-NARRATIVE-LEDGER`",
+            "不创建、不补造、不强行执行",
+            "只按台账既有字段、状态规则和权限更新实际正文位置/当前状态",
+            "纯格式修改或不影响上述事项的语言调整，不自动升级为全量连续性审查",
+            "未受影响正文保持不变",
+            "P5 负责规划、稳定 ID、计划位置和兑现条件",
+            "P7 独立核验计划与正文是否一致",
+        ):
+            if required_rule not in p6_text:
+                errors.append(f"P6-M6/M7 is missing required narrowed responsibility: {required_rule}.")
+        for forbidden in (
+            "### `P6-M6-L01`｜叙事时间调度",
+            "### `P6-M6-L02`｜叙事密度、晚进与早出",
+            "### `P6-M7-L01`｜九类连续性状态核验",
+            "必须执行 `P6-M6-L01`",
+            "必须执行 `P6-M6-L02`",
+            "九类连续性状态核验",
+            "不要求对未涉及事实类型逐项填表",  # required above; this string is the explicit negative guardrail
+        ):
+            if forbidden in p6_text and forbidden != "不要求对未涉及事实类型逐项填表":
+                errors.append(f"P6 retains a superseded M6/M7 scope: {forbidden}.")
+        for route_term in (
+            "涉及已写正文的字数口径、正文体量和交付规格核对时必读并执行 P6-M6-L01",
+            "涉及已写正文的表演时长估算、时长目标对照及估算依据核验时必读并执行 P6-M6-L02",
+            "涉及 M4 已设计的行动并行关系计时",
+            "涉及本次正文实际依赖的已批准事实、因果、人物知情",
+            "项目已有 P5-NARRATIVE-LEDGER 且本次正文实际影响既有 N/H/FB/P/O 事项时",
+            "任何可能影响事实、因果或既有台账事项的定向修订完成后必须执行 P6-M7-L03",
+        ):
+            if route_term not in skill_text:
+                errors.append(f"SKILL.md is missing mandatory narrowed M6/M7 routing: {route_term}.")
+        for legacy_anchor in (
+            "P5-UNIT-{UNIT_ID}", "P0-SPEC", "P6-V-MACHINE", "P6-V-METRIC",
+            "P5-NARRATIVE-LEDGER", "N", "H", "FB", "P", "O",
+        ):
+            if legacy_anchor not in p6_text:
+                errors.append(f"P6 must preserve existing authoritative state/measurement contract: {legacy_anchor}.")
+        for forbidden in ("新增连续性台账", "新增项目级状态字段", "默认对白语速"):
+            if forbidden in p6_text or forbidden in skill_text:
+                errors.append(f"P6 must not introduce a duplicate state system or invented timing default: {forbidden}.")
+
+        # I09 integration contract: all five complete P6 professional resources
+        # must remain reachable from both the stage method and the skill controller.
+        professional_resources = (
+            ("P6-M1", "scene-dramaturgy.md", "场景戏剧化与逐场创作"),
+            ("P6-M2", "character-conflict.md", "人物、关系与戏剧冲突"),
+            ("P6-M3", "narrative-emotion.md", "叙事、信息与情感"),
+            ("P6-M4", "action-performance.md", "戏剧行动与可表演场面"),
+            ("P6-M5", "dialogue-writing.md", "对白与人物语言创作"),
+        )
+        for module, filename, title in professional_resources:
+            resource_path = skill_root / "references" / filename
+            if not resource_path.is_file():
+                errors.append(f"Missing complete P6 professional resource for {module}: references/{filename}.")
+                continue
+            resource_text = resource_path.read_text(encoding="utf-8-sig")
+            if not re.search(rf"(?m)^# {re.escape(module)}｜{re.escape(title)}$", resource_text):
+                errors.append(f"{filename} must identify its single authoritative {module} resource heading.")
+            if p6_text.count(f"]({filename})") == 0:
+                errors.append(f"P6 stage method must link the complete {module} resource: {filename}.")
+            if skill_text.count(f"references/{filename})") == 0:
+                errors.append(f"SKILL.md must link the complete {module} resource: {filename}.")
+            if module not in skill_text:
+                errors.append(f"SKILL.md controller route is missing {module}.")
+        for marker in ("P6-M6-L01", "P6-M6-L02", "P6-M6-L03", "P6-M7-L01", "P6-M7-L02", "P6-M7-L03"):
+            if len(re.findall(rf"(?<![A-Z0-9-]){re.escape(marker)}(?![A-Z0-9-])", p6_text)) < 2:
+                errors.append(f"P6 stage method must define and route {marker}.")
+            if marker not in skill_text:
+                errors.append(f"SKILL.md controller route is missing {marker}.")
+        self_check_heading = "### `P6-V-READ`｜作者通读、自检与交稿符合性"
+        if p6_text.count(self_check_heading) != 1:
+            errors.append("P6 must define exactly one P6-V-READ author self-check section.")
+        for self_check_rule in (
+            "真实通读整场/全文", "回看适用方法", "关键正文证据",
+            "文本估算", "真实演员朗读/排演", "P7 独立审查",
+            "Finalize 定稿", "已知高影响问题尚未处理",
+            "创作质量审查、意见处置与复核/回归",
+            "综合创作质量评价",
+            "冻结被审查稿件的唯一版本",
+            "多专业视角是同一审查主体",
+            "接受：", "部分接受：", "不采纳：", "待作者决定：",
+            "原问题是否由新正文证据实际关闭",
+            "未受影响正文是否保持不变",
+            "未完整读取不得宣称全稿审查或综合评价",
+            "成立/基本成立但有局部问题/存在实质问题/未评价",
+            "P6-V-READ 的任何作者自检、创作质量审查或综合评价均不构成 P7 独立定稿验收",
+        ):
+            if self_check_rule not in p6_text:
+                errors.append(f"P6-V-READ is missing its creative-quality review/evaluation contract: {self_check_rule}.")
+        for review_route in (
+            "用户要求作者自检/通读、创作质量审查、多专业方法审查、审查意见处置、授权修订后复核/回归或综合创作质量评价时，必须完整读取",
+            "意见接受不等于修改授权",
+            "模型按多专业方法分别分析，不得宣称是多个真实独立审稿人",
+            "未完整读取时明确限定为局部/抽样评价",
+            "独立定稿验收转 P7",
+        ):
+            if review_route not in skill_text:
+                errors.append(f"SKILL.md is missing the P6-V-READ task route: {review_route}.")
+        for acceptance_route in (
+            "P7/Finalize 必读路由",
+            "用户要求“定稿验收、是否符合委托/总纲/单元大纲、连续性/可行性/完整交付验收、列出不符合项或给出验收结论”时，必须完整读取",
+            "只有“通过”可交 Finalize",
+            "P7 通过不等于作者批准",
+            "`FINALIZE-TARGET` 与唯一 P6-SCRIPT 产物的路径/版本/范围完全一致且其状态为 `APPROVED`",
+            "缺少任一条件不得标记 FINAL",
+            "Finalize 只核对交接条件",
+        ):
+            if acceptance_route not in skill_text:
+                errors.append(f"SKILL.md is missing the P7/Finalize acceptance route: {acceptance_route}.")
+        for controller_route in (
+            "用户只要求诊断时仅交付证据与修复方向、不改稿",
+            "仅授权格式整理时不得改写台词或情节",
+            "定向任务读取目标方法及受影响的完整方法",
+            "执行整场/关联回归并恢复原任务",
+            "返回最早负责阶段",
+        ):
+            if controller_route not in skill_text:
+                errors.append(f"SKILL.md P6 natural-language routing is missing: {controller_route}.")
+        for required_route in (
+            "必须完整阅读[场景戏剧化与逐场创作](scene-dramaturgy.md)",
+            "必须完整阅读[人物、关系与戏剧冲突](character-conflict.md)",
+            "必须完整阅读[叙事、信息与情感](narrative-emotion.md)",
+            "必须完整阅读[戏剧行动与可表演场面](action-performance.md)",
+            "必须完整阅读 [对白与人物语言创作](dialogue-writing.md)",
+        ):
+            if required_route not in p6_text:
+                errors.append(f"P6 stage method is missing mandatory complete-resource route: {required_route}.")
+
         if "templates/剧本正文.md" not in p6_text:
             errors.append("P6产物契约 must identify the screenplay-body template.")
         if "[剧本格式规范](剧本格式规范.md)" not in p6_text:
@@ -423,19 +786,75 @@ def validate(skill_root: Path) -> list[str]:
         for required_rule in ("行动链与人物反应", "情绪与可执行表演", "空间与道具连续", "节奏、视听依据与取舍"):
             if required_rule not in p6_text:
                 errors.append(f"P6 method is missing the consolidated performability rule: {required_rule}.")
-        if re.search(r"(?m)^## P6-[FR]｜", p6_text) or re.search(r"(?m)^### `P6-M[23]`｜", p6_text):
+        if re.search(r"(?m)^#{2,3} P6-[FR]｜", p6_text):
             errors.append("P6 must not branch writing methods by medium form or episode relation.")
         if re.search(r"(?m)^## 路由轴$|^### P6-L[1-5]｜", p6_text):
             errors.append("P6 must consume the project routes already resolved by P0/P5.")
 
-    p7_file = skill_root / "references" / "P7-审稿修订.md"
+    p7_file = skill_root / "references" / "P7-剧本验收.md"
     if p7_file.is_file():
         p7_text = p7_file.read_text(encoding="utf-8-sig")
-        for required_rule in ("当前批准版 `P5-UNIT-{UNIT_ID}`", "核对事件是否落实", "因果顺序", "人物是否有鲜明、连贯的欲望与反应", "对白是否像人物在具体处境中的交流", "总体判断注明细纲符合性结论"):
+        if not p7_text.startswith("# P7｜剧本验收"):
+            errors.append("P7 stage page must use the official title: P7｜剧本验收.")
+        if "templates/审查报告.md" in p7_text:
+            errors.append("P7 stage page must reference templates/剧本验收报告.md, not the superseded review template.")
+        if "templates/剧本验收报告.md" not in p7_text:
+            errors.append("P7 stage page is missing the official acceptance report template reference.")
+        for required_rule in (
+            "委托",
+            "已批准故事总纲",
+            "对应单元大纲",
+            "事实与连续性一致性",
+            "可行性",
+            "完整交付",
+            "通过、附条件通过/待补证、不通过",
+            "唯一被验收版本",
+            "P7 只报告问题及验收结论，不直接改写剧本",
+        ):
             if required_rule not in p7_text:
-                errors.append(f"P7 review is missing its independent outline-compliance rule: {required_rule}.")
+                errors.append(f"P7 final-acceptance contract is missing: {required_rule}.")
+        for required_rule in (
+            "P7 是**独立定稿验收主体**",
+            "P7 默认只读",
+            "不负责创作、重构、润色、修订正文",
+            "验收前，明确记录",
+            "全稿验收：",
+            "不得以抽样、摘要或局部样本推断全稿通过",
+            "每项正式不符合项至少具备",
+            "通过、附条件通过/待补证、不通过",
+            "只有“通过”结论可以交接至 Finalize",
+            "均须先关闭阻断项",
+            "纯审美偏好",
+            "修订后必须以新版本重新验收",
+            "不得新建第二份问题台账或重复状态源",
+        ):
+            if required_rule not in p7_text:
+                errors.append(f"P7 independent-acceptance contract is missing: {required_rule}.")
+        if "P6-V-READ 是作者交稿前自检，不能替代 P7 独立验收" not in p7_text:
+            errors.append("P7 must preserve the independent-review boundary from P6-V-READ.")
+        if "不负责评价剧本艺术表达优劣" not in p7_text:
+            errors.append("P7 must not duplicate P6 creative-quality review.")
         if "P5-UNIT-*" not in project_contracts.APPROVED_INPUTS.get("P7", ()):
             errors.append("Project-time P7 validation must require an approved P5 unit outline.")
+
+    finalize_method = skill_root / "references" / "Finalize-定稿归档.md"
+    if finalize_method.is_file():
+        finalize_text = finalize_method.read_text(encoding="utf-8-sig")
+        for required_rule in (
+            "P7 已通过",
+            "P7-REVIEW-{SCOPE}-{VERSION}",
+            "验收结论为“通过”",
+            "稿件产物 ID、版本和范围必须与",
+            "作者明确批准",
+            "P7 的“通过”不是作者批准",
+            "不得进入 FINAL 定稿归档",
+            "不重新执行 P7",
+            "不重做 P6 创作质量审查",
+            "FINAL-CHECK",
+            "未实际运行或未通过 handoff",
+        ):
+            if required_rule not in finalize_text:
+                errors.append(f"Finalize handoff contract is missing: {required_rule}.")
 
     screenplay_template = skill_root / "templates" / "剧本正文.md"
     if not screenplay_template.is_file():
@@ -561,7 +980,7 @@ def validate(skill_root: Path) -> list[str]:
         gate_text = ""
     else:
         gate_text = skill_text[gate_start:gate_end]
-    for checkpoint in ("开始前", "进入正文前", "创作中", "审稿与定稿"):
+    for checkpoint in ("开始前", "进入正文前", "创作中", "剧本验收与定稿"):
         if checkpoint not in gate_text:
             errors.append(f"Project-production confirmation points are missing {checkpoint}.")
     if "不另设闸门状态枚举" not in gate_text:
@@ -632,8 +1051,8 @@ def main() -> int:
         "skill_root",
         nargs="?",
         type=Path,
-        default=Path(__file__).resolve().parents[1],
-        help="Skill directory (defaults to the parent directory of scripts/).",
+        default=SKILL_ROOT,
+        help="Skill directory (defaults to skills/script-writing in the repository).",
     )
     args = parser.parse_args()
     skill_root = args.skill_root.resolve()

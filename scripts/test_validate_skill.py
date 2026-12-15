@@ -1,0 +1,561 @@
+#!/usr/bin/env python3
+"""Negative regression tests for the script-writing skill validator."""
+
+from __future__ import annotations
+
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPOSITORY_ROOT / "scripts"))
+
+import validate_skill  # noqa: E402
+project_contracts = validate_skill.project_contracts
+
+
+class SkillValidatorNegativeTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.skill_root = Path(self.temp_dir.name) / "script-writing"
+        shutil.copytree(REPOSITORY_ROOT / "skills" / "script-writing", self.skill_root)
+
+    def tearDown(self) -> None:
+        self.temp_dir.cleanup()
+
+    def errors(self) -> list[str]:
+        return validate_skill.validate(self.skill_root)
+
+    def edit(self, relative_path: str, old: str, new: str) -> None:
+        path = self.skill_root / relative_path
+        text = path.read_text(encoding="utf-8")
+        if old not in text:
+            self.fail(f"Test fixture anchor not found in {relative_path}: {old}")
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def test_unmodified_skill_package_passes(self) -> None:
+        self.assertEqual(self.errors(), [])
+
+    def test_missing_professional_resource_is_detected(self) -> None:
+        (self.skill_root / "references" / "scene-dramaturgy.md").unlink()
+        self.assertTrue(any("Missing complete P6 professional resource" in e for e in self.errors()))
+
+    def test_missing_stable_method_heading_is_detected(self) -> None:
+        self.edit(
+            "references/P6-剧本创作.md",
+            "#### `P6-M6-L02`｜正文表演时长估算",
+            "#### `P6-M6-LXX`｜叙事密度、晚进与早出",
+        )
+        self.assertTrue(any("P6 must define exactly one stable method heading" in e for e in self.errors()))
+
+    def test_broken_professional_resource_link_is_detected(self) -> None:
+        self.edit(
+            "references/P6-剧本创作.md",
+            "](scene-dramaturgy.md)",
+            "](missing-scene-resource.md)",
+        )
+        self.assertTrue(any("Broken Markdown link" in e for e in self.errors()))
+
+    def test_missing_controller_route_is_detected(self) -> None:
+        self.edit(
+            "SKILL.md",
+            "涉及 M4 已设计的行动并行关系计时、共享时段核算及排演实测校准时必读并执行 P6-M6-L03；叙事时间、密度、晚进早出和戏剧节拍设计分别回 M3/M4。",
+            "删除了共享表演节拍路由。",
+        )
+        self.assertTrue(any("SKILL.md is missing mandatory narrowed M6/M7 routing" in e for e in self.errors()))
+
+    def test_missing_diagnostic_only_boundary_is_detected(self) -> None:
+        self.edit(
+            "SKILL.md",
+            "用户只要求诊断时仅交付证据与修复方向、不改稿",
+            "用户要求诊断时可以改稿",
+        )
+        self.assertTrue(any("SKILL.md P6 natural-language routing is missing" in e for e in self.errors()))
+
+    def test_missing_p7_independent_review_boundary_is_detected(self) -> None:
+        self.edit(
+            "references/P7-剧本验收.md",
+            "P6-V-READ 是作者交稿前自检，不能替代 P7 独立验收。",
+            "P6-V-READ 可以替代 P7 独立验收。",
+        )
+        self.assertTrue(any("P7 must preserve the independent-review boundary" in e for e in self.errors()))
+
+    def test_p6_task_modes_and_direct_entry_are_explicit(self) -> None:
+        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        for phrase in (
+            "完整剧本创作与创作质量闭环",
+            "只读诊断",
+            "意见处置",
+            "修订复核/回归",
+            "综合创作质量评价",
+            "不要求每个任务都执行全部环节",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_p7_is_read_only_final_acceptance_not_script_revision(self) -> None:
+        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        row = next(line for line in text.splitlines() if line.startswith("| P7 |"))
+        self.assertIn("独立只读定稿验收", row)
+        self.assertIn("不创作、不润色、不重构、不修订", row)
+        self.assertNotIn("授权后更新 P6-SCRIPT", row)
+
+    def test_p7_official_name_and_acceptance_template_are_consistent(self) -> None:
+        text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# P7｜剧本验收"))
+        self.assertIn("templates/剧本验收报告.md", text)
+        self.assertNotIn("templates/审查报告.md", text)
+        template = (self.skill_root / "templates" / "剧本验收报告.md").read_text(encoding="utf-8")
+        self.assertTrue((self.skill_root / "templates" / "剧本验收报告.md").is_file())
+        self.assertFalse((self.skill_root / "templates" / "审查报告.md").exists())
+        for field in (
+            "报告 ID（P7-REVIEW-{SCOPE}-{VERSION}）",
+            "稿件产物 ID",
+            "稿件版本",
+            "验收范围",
+            "委托/交付要求版本及状态",
+            "P0-SPEC 版本及状态",
+            "P4 总纲版本及批准状态",
+            "对应 P5 单元大纲版本及批准状态",
+            "实际读取覆盖",
+            "总体结论",
+            "唯一被验收版本",
+        ):
+            self.assertIn(field, template)
+
+    def test_p6_stage_page_separates_creation_quality_from_p7_acceptance(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        self.assertIn("P6 不是单向“写初稿”步骤", text)
+        self.assertIn("P6 的审查属于创作质量判断与改善", text)
+        self.assertIn("P7 是独立定稿验收", text)
+        self.assertIn("P7 默认只读", text)
+
+    def test_p7_does_not_reintroduce_creative_quality_review(self) -> None:
+        text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
+        self.assertIn("不负责评价剧本艺术表达优劣", text)
+        self.assertIn("纯粹审美偏好或“可以更精彩”等建议不作为验收不符合项", text)
+        self.assertNotIn("故事与戏剧质量：", text)
+        self.assertNotIn("用户授权修订后，限定修改范围，修改剧本本身", text)
+
+    def test_p7_review_method_does_not_edit_script(self) -> None:
+        text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
+        self.assertIn("P7 只核对当前明确版本与外部批准依据之间是否符合", text)
+        self.assertIn("不负责评价剧本艺术表达优劣", text)
+        self.assertIn("P7 只报告问题及验收结论，不直接改写剧本", text)
+        self.assertNotIn("用户授权修订后，限定修改范围，修改剧本本身", text)
+
+    def test_dialogue_resource_uses_stable_method_ids_not_implementation_batches(self) -> None:
+        text = (self.skill_root / "references" / "dialogue-writing.md").read_text(encoding="utf-8")
+        self.assertIn("本资源 P6-M5-L01—L05 的完整方法", text)
+        self.assertNotIn("I06", text)
+        self.assertNotIn("I07", text)
+
+    def test_p6_m4_l07_route_matches_resource_scope(self) -> None:
+        stage = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        resource = (self.skill_root / "references" / "action-performance.md").read_text(encoding="utf-8")
+        self.assertIn("## P6-M4-L07｜视听行动取舍、专业协同精修与整场回查", resource)
+        self.assertIn("| `P6-M4-L07` | 视听行动取舍、专业协同精修与整场回查 |", stage)
+
+    def test_m6_only_checks_existing_draft_spec_and_timing(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        self.assertIn("M6 只核对已经写出的正文，不设计戏剧", text)
+        self.assertIn("P6-M6-L01", text)
+        self.assertIn("正文体量与交付规格核对", text)
+        self.assertIn("正文表演时长估算", text)
+        self.assertIn("既有行动并行关系的计时与实测校准", text)
+        self.assertNotIn("叙事时间调度", text)
+        self.assertNotIn("叙事密度、晚进与早出", text)
+
+    def test_m7_is_triggered_by_actual_scope_and_reuses_existing_ledger(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        self.assertIn("仅核对本次正文实际涉及/影响的事项", text)
+        self.assertIn("项目已经建立 `P5-NARRATIVE-LEDGER`", text)
+        self.assertIn("不创建、不补造、不强行执行", text)
+        self.assertIn("不自动升级为全量连续性审查", text)
+        self.assertNotIn("九类连续性状态核验", text)
+
+    def test_skill_routes_m6_creation_methods_back_to_m3_m4(self) -> None:
+        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("叙事时间、密度、晚进早出和戏剧节拍设计分别回 M3/M4", text)
+        self.assertIn("已写正文的表演时长估算", text)
+        self.assertIn("本次正文实际影响既有 N/H/FB/P/O 事项时", text)
+
+    def test_duplicate_project_ledger_prohibition_is_detected(self) -> None:
+        path = self.skill_root / "SKILL.md"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text + "\n新增连续性台账\n", encoding="utf-8")
+        self.assertTrue(any("must not introduce a duplicate state system" in e for e in self.errors()))
+
+
+    def test_p6_v_read_defines_evidence_based_creative_quality_review(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        for phrase in (
+            "冻结被审查稿件的唯一版本",
+            "正文证据",
+            "对应专业方法",
+            "问题表现",
+            "根因",
+            "严重程度",
+            "多专业视角是同一审查主体",
+            "不得虚构独立岗位人员",
+            "未完整读取不得宣称全稿审查或综合评价",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_p6_v_read_opinion_disposition_does_not_grant_edit_authority(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        for phrase in ("接受：", "部分接受：", "不采纳：", "待作者决定：", "意见处置不是改稿授权"):
+            self.assertIn(phrase, text)
+        self.assertIn("只有另行明确授权修改范围后才进入正文修改", text)
+
+    def test_p6_v_read_revision_regression_checks_original_and_side_effects(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        for phrase in (
+            "原问题是否由新正文证据实际关闭",
+            "是否引入新的戏剧、人物、因果、信息、行动、对白或连续性问题",
+            "未受影响正文是否保持不变",
+            "恢复原始任务范围",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_p6_v_read_comprehensive_evaluation_is_scoped_and_evidence_based(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        for method in ("M1：", "M2：", "M3：", "M4：", "M5：", "M6：", "M7："):
+            self.assertIn(method, text)
+        self.assertIn("成立/基本成立但有局部问题/存在实质问题/未评价", text)
+        self.assertIn("不得据此宣称委托/总纲/单元大纲一致性", text)
+
+    def test_skill_routes_review_disposition_regression_and_evaluation_to_v_read(self) -> None:
+        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        for phrase in (
+            "P6-V-READ 必读路由",
+            "用户要求作者自检/通读、创作质量审查、多专业方法审查、审查意见处置、授权修订后复核/回归或综合创作质量评价时，必须完整读取",
+            "意见接受不等于修改授权",
+            "模型按多专业方法分别分析，不得宣称是多个真实独立审稿人",
+            "未完整读取时明确限定为局部/抽样评价",
+            "独立定稿验收转 P7",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_validator_rejects_missing_p6_v_read_quality_review_contract(self) -> None:
+        self.edit(
+            "references/P6-剧本创作.md",
+            "多专业视角是同一审查主体按不同专业方法进行的结构化分析",
+            "多专业视角是多个真实独立审查主体",
+        )
+        self.assertTrue(any("多专业视角是同一审查主体" in e for e in self.errors()))
+
+    def test_validator_rejects_missing_v_read_controller_route(self) -> None:
+        self.edit(
+            "SKILL.md",
+            "意见接受不等于修改授权",
+            "意见接受自动授权改稿",
+        )
+        self.assertTrue(any("P6-V-READ task route" in e for e in self.errors()))
+
+
+    def test_p7_freezes_version_scope_and_approved_acceptance_baseline(self) -> None:
+        text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
+        for phrase in (
+            "稿件的唯一产物 ID、版本标识",
+            "验收范围",
+            "委托、P0-SPEC、P4 总纲、适用 P5 单元大纲",
+            "硬性约束、目标值、参考值",
+            "不得以抽样、摘要或局部样本推断全稿通过",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_p7_findings_require_body_and_approved_basis_evidence(self) -> None:
+        text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
+        for phrase in (
+            "正文与批准依据不一致",
+            "批准依据自身冲突/缺项",
+            "制作可行性风险",
+            "尚无法验证",
+            "纯审美建议",
+            "稿件产物 ID/版本",
+            "依据文件及条款/节点",
+            "实际差异",
+            "严重度",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_p7_conditional_or_failed_acceptance_cannot_enter_finalize(self) -> None:
+        text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
+        self.assertIn("只有“通过”结论可以交接至 Finalize", text)
+        self.assertIn("均须先关闭阻断项", text)
+        self.assertIn("P7 通过也不等于作者批准定稿", text)
+
+    def test_finalize_requires_matching_p7_pass_and_explicit_author_approval(self) -> None:
+        text = (self.skill_root / "references" / "Finalize-定稿归档.md").read_text(encoding="utf-8")
+        for phrase in (
+            "P7-REVIEW-{SCOPE}-{VERSION}",
+            "验收结论为“通过”",
+            "稿件产物 ID、版本和范围必须与",
+            "作者针对该目标产物及版本的明确批准记录",
+            "P7 的“通过”不是作者批准",
+            "缺少 P7 通过报告",
+            "不得进入 FINAL 定稿归档",
+            "不重新执行 P7",
+            "不重做 P6 创作质量审查",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_skill_routes_acceptance_and_author_approval_to_separate_stages(self) -> None:
+        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        for phrase in (
+            "P7/Finalize 必读路由",
+            "只有“通过”可交 Finalize",
+            "P7 通过不等于作者批准",
+            "`FINALIZE-TARGET` 与唯一 P6-SCRIPT 产物的路径/版本/范围完全一致且其状态为 `APPROVED`",
+            "缺少任一条件不得标记 FINAL",
+            "Finalize 只核对交接条件",
+        ):
+            self.assertIn(phrase, text)
+        p7_row = next(line for line in text.splitlines() if line.startswith("| P7 |"))
+        finalize_row = next(line for line in text.splitlines() if line.startswith("| Finalize |"))
+        self.assertIn("独立只读定稿验收", p7_row)
+        self.assertIn("P7-REVIEW", finalize_row)
+        self.assertIn("作者明确批准", finalize_row)
+
+    def test_validator_rejects_missing_p7_finalize_gate(self) -> None:
+        self.edit(
+            "references/P7-剧本验收.md",
+            "只有“通过”结论可以交接至 Finalize",
+            "所有验收结论均可交接至 Finalize",
+        )
+        self.assertTrue(any("只有“通过”结论可以交接至 Finalize" in e for e in self.errors()))
+
+    def test_validator_rejects_finalize_without_p7_pass_and_author_approval(self) -> None:
+        self.edit(
+            "references/Finalize-定稿归档.md",
+            "P7 的“通过”不是作者批准",
+            "P7 的“通过”即视为作者批准",
+        )
+        self.assertTrue(any("P7 的“通过”不是作者批准" in e for e in self.errors()))
+
+    def test_validator_rejects_missing_p7_finalize_natural_language_route(self) -> None:
+        self.edit(
+            "SKILL.md",
+            "只有“通过”可交 Finalize",
+            "任何验收结论均可交 Finalize",
+        )
+        self.assertTrue(any("只有“通过”可交 Finalize" in e for e in self.errors()))
+
+
+    def test_project_finalize_gate_accepts_only_exact_matching_p7_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "script.md").write_text("script", encoding="utf-8")
+            (root / "review.md").write_text(
+                "- 报告 ID：P7-REVIEW-E001-v2\n"
+                "- 稿件产物 ID：P6-SCRIPT-E001\n"
+                "- 稿件版本：v2\n"
+                "- 验收范围：E001\n"
+                "- 总体结论：通过\n"
+                "- 唯一被验收版本：v2\n",
+                encoding="utf-8",
+            )
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
+            errors: list[str] = []
+            resolved = project_contracts.check_finalize_gate(
+                root,
+                {target.artifact_id: target, script.artifact_id: script, review.artifact_id: review},
+                errors,
+            )
+            self.assertEqual(errors, [])
+            self.assertEqual(resolved, (target, script, review))
+
+    def test_project_finalize_gate_rejects_report_id_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "script.md").write_text("script", encoding="utf-8")
+            (root / "review.md").write_text(
+                "- 报告 ID：P7-REVIEW-E001-v1\n"
+                "- 稿件产物 ID：P6-SCRIPT-E001\n"
+                "- 稿件版本：v2\n"
+                "- 验收范围：E001\n"
+                "- 总体结论：通过\n"
+                "- 唯一被验收版本：v2\n",
+                encoding="utf-8",
+            )
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_gate(
+                root,
+                {target.artifact_id: target, script.artifact_id: script, review.artifact_id: review},
+                errors,
+            )
+            self.assertTrue(any("当前匹配数：0" in error for error in errors))
+
+    def test_project_finalize_gate_rejects_p7_report_for_different_script_scope(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "script.md").write_text("script", encoding="utf-8")
+            (root / "review.md").write_text(
+                "- 报告 ID：P7-REVIEW-E001-v2\n"
+                "- 稿件产物 ID：P6-SCRIPT-E001\n"
+                "- 稿件版本：v2\n"
+                "- 验收范围：E002\n"
+                "- 总体结论：通过\n"
+                "- 唯一被验收版本：v2\n",
+                encoding="utf-8",
+            )
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_gate(
+                root,
+                {target.artifact_id: target, script.artifact_id: script, review.artifact_id: review},
+                errors,
+            )
+            self.assertTrue(any("当前匹配数：0" in error for error in errors))
+
+    def test_project_finalize_gate_rejects_conditional_p7_result(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "script.md").write_text("script", encoding="utf-8")
+            (root / "review.md").write_text(
+                "- 报告 ID：P7-REVIEW-E001-v2\n"
+                "- 稿件产物 ID：P6-SCRIPT-E001\n"
+                "- 稿件版本：v2\n"
+                "- 验收范围：E001\n"
+                "- 总体结论：附条件通过/待补证\n",
+                encoding="utf-8",
+            )
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_gate(
+                root,
+                {target.artifact_id: target, script.artifact_id: script, review.artifact_id: review},
+                errors,
+            )
+            self.assertTrue(any("当前匹配数：0" in error for error in errors))
+
+    def test_project_finalize_gate_rejects_target_version_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "script.md").write_text("script", encoding="utf-8")
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v3", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_gate(
+                root, {target.artifact_id: target, script.artifact_id: script}, errors
+            )
+            self.assertTrue(any("路径、版本和范围完全匹配" in error for error in errors))
+
+    def test_project_finalize_gate_rejects_unapproved_target(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "script.md").write_text("script", encoding="utf-8")
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "REVIEW", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_gate(
+                root, {target.artifact_id: target, script.artifact_id: script}, errors
+            )
+            self.assertTrue(any("作者明确批准" in error for error in errors))
+
+
+    def test_project_finalize_checklist_requires_matching_report_and_author_record(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "final-check.md").write_text(
+                "- 目标稿件产物 ID：P6-SCRIPT-E001\n"
+                "- 目标稿件版本：v2\n"
+                "- 定稿范围：E001\n"
+                "- 对应 P7-REVIEW ID：P7-REVIEW-E001-v2\n"
+                "- P7 验收结论：通过\n"
+                "- 作者明确批准记录：作者于 2026-12-15 明确批准 P6-SCRIPT-E001 v2，范围 E001。\n",
+                encoding="utf-8",
+            )
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
+            checklist = project_contracts.Artifact("FINAL-CHECK", "final-check.md", "FINAL", "f1", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_checklist(
+                root,
+                {checklist.artifact_id: checklist},
+                target,
+                script,
+                review,
+                errors,
+            )
+            self.assertEqual(errors, [])
+
+
+    def test_project_finalize_checklist_rejects_author_record_without_exact_scope(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "final-check.md").write_text(
+                "- 目标稿件产物 ID：P6-SCRIPT-E001\n"
+                "- 目标稿件版本：v2\n"
+                "- 定稿范围：E001\n"
+                "- 对应 P7-REVIEW ID：P7-REVIEW-E001-v2\n"
+                "- P7 验收结论：通过\n"
+                "- 作者明确批准记录：作者明确批准 P6-SCRIPT-E001 v2。\n",
+                encoding="utf-8",
+            )
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
+            checklist = project_contracts.Artifact("FINAL-CHECK", "final-check.md", "FINAL", "f1", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_checklist(
+                root, {checklist.artifact_id: checklist}, target, script, review, errors
+            )
+            self.assertTrue(any("ID、版本和范围" in error for error in errors))
+
+
+    def test_project_finalize_checklist_rejects_missing_author_approval_record(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "final-check.md").write_text(
+                "- 目标稿件产物 ID：P6-SCRIPT-E001\n"
+                "- 目标稿件版本：v2\n"
+                "- 定稿范围：E001\n"
+                "- 对应 P7-REVIEW ID：P7-REVIEW-E001-v2\n"
+                "- P7 验收结论：通过\n"
+                "- 作者明确批准记录：\n",
+                encoding="utf-8",
+            )
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
+            checklist = project_contracts.Artifact("FINAL-CHECK", "final-check.md", "FINAL", "f1", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_checklist(
+                root, {checklist.artifact_id: checklist}, target, script, review, errors
+            )
+            self.assertTrue(any("作者明确批准记录" in error for error in errors))
+
+    def test_project_p7_requires_approved_commission_and_outline(self) -> None:
+        self.assertEqual(
+            project_contracts.INPUTS["P7"],
+            ("P0-SPEC", "P4-OUTLINE", "P6-SCRIPT-*", "P5-UNIT-*"),
+        )
+        self.assertEqual(
+            project_contracts.APPROVED_INPUTS["P7"],
+            ("P0-SPEC", "P4-OUTLINE", "P5-UNIT-*"),
+        )
+
+    def test_validator_rejects_missing_approved_p7_baseline_inputs(self) -> None:
+        self.edit(
+            "scripts/validate_project.py",
+            '"P7": ("P0-SPEC", "P4-OUTLINE", "P5-UNIT-*"),',
+            '"P7": ("P5-UNIT-*",),',
+        )
+        self.assertTrue(any('P7\": (\"P0-SPEC\", \"P4-OUTLINE\", \"P5-UNIT-*\")' in error for error in self.errors()))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

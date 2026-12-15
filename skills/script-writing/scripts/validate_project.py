@@ -28,7 +28,7 @@ INPUTS = {
     "P4": ("P0-SPEC", "P3-STORY"),
     "P5": ("P0-SPEC", "P4-OUTLINE"),
     "P6": ("P0-SPEC", "P5-UNIT-*"),
-    "P7": ("P0-SPEC", "P6-SCRIPT-*", "P5-UNIT-*"),
+    "P7": ("P0-SPEC", "P4-OUTLINE", "P6-SCRIPT-*", "P5-UNIT-*"),
     "Finalize": ("FINALIZE-TARGET",),
 }
 APPROVED_INPUTS = {
@@ -38,7 +38,7 @@ APPROVED_INPUTS = {
     "P4": ("P3-STORY",),
     "P5": ("P4-OUTLINE",),
     "P6": ("P5-UNIT-*",),
-    "P7": ("P5-UNIT-*",),
+    "P7": ("P0-SPEC", "P4-OUTLINE", "P5-UNIT-*"),
 }
 OUTPUTS = {
     "P0": ("P0-SPEC",),
@@ -80,6 +80,9 @@ class Artifact:
     artifact_id: str
     path_text: str
     status_text: str
+    version: str = ""
+    scope: str = ""
+    upstream: tuple[str, ...] = ()
 
 
 STRUCTURED_RECORD_CONTRACTS = {
@@ -191,7 +194,7 @@ def read_registry(index_path: Path, registry_path: Path | None = None) -> tuple[
             if artifact_id in registry:
                 errors.append(f"产物 ID 重复登记：{artifact_id}")
                 continue
-            registry[artifact_id] = Artifact(artifact_id, str(row["path"]), str(row["status"]))
+            registry[artifact_id] = Artifact(artifact_id, str(row["path"]), str(row["status"]), str(row["version"]), str(row["scope"]), tuple(row["upstream"]))
         return registry, errors
     if registry_path is not None:
         return {}, [f"找不到指定的项目产物注册表：{json_path}"]
@@ -353,6 +356,114 @@ def required_fields(text: str, labels: tuple[str, ...], context: str, errors: li
         match = re.search(rf"(?m)^\s*-\s*{re.escape(label)}(?:（[^）]*）)?\s*[：:]\s*(.*?)\s*$", text)
         if not match or not match.group(1).strip() or match.group(1).strip() in {"填写", "待填写", "..."}:
             errors.append(f"{context} 缺少已填写字段：{label}")
+
+
+def document_field(text: str, label: str) -> str:
+    match = re.search(rf"(?m)^\s*-\s*{re.escape(label)}(?:（[^）]*）)?\s*[：:]\s*(.*?)\s*$", text)
+    return match.group(1).strip() if match else ""
+
+
+def check_finalize_gate(root: Path, registry: dict[str, Artifact], errors: list[str]) -> tuple[Artifact | None, Artifact | None, Artifact | None]:
+    """Require one exact P6 target and one matching P7 pass report before Finalize."""
+    target = registry.get("FINALIZE-TARGET")
+    if target is None:
+        errors.append("Finalize 缺少 FINALIZE-TARGET。")
+        return None, None, None
+    if not target.version or not target.scope or not resolve_artifact(root, target):
+        errors.append("FINALIZE-TARGET 必须登记可定位路径、明确版本和明确范围。")
+        return target, None, None
+    if status(target) != "APPROVED":
+        errors.append("FINALIZE-TARGET 只有在作者明确批准该目标版本后才能标记 APPROVED 并进入 Finalize。")
+        return target, None, None
+
+    scripts = [
+        item for item in row_matches(registry, "P6-SCRIPT-*")
+        if item.path_text == target.path_text
+        and item.version == target.version
+        and item.scope == target.scope
+    ]
+    if len(scripts) != 1:
+        errors.append(
+            "FINALIZE-TARGET 必须与唯一一个 P6-SCRIPT 产物的路径、版本和范围完全匹配；"
+            f"当前匹配数：{len(scripts)}。"
+        )
+        return target, None, None
+    script = scripts[0]
+    script_path = resolve_artifact(root, script)
+    if script_path is None or not script_path.is_file():
+        errors.append(f"Finalize 目标稿件不可读取：{script.artifact_id}")
+        return target, script, None
+
+    matching_reviews: list[Artifact] = []
+    for review in row_matches(registry, "P7-REVIEW-*"):
+        review_path = resolve_artifact(root, review)
+        if review_path is None or not review_path.is_file():
+            continue
+        review_text = review_path.read_text(encoding="utf-8-sig")
+        if (
+            document_field(review_text, "报告 ID") == review.artifact_id
+            and document_field(review_text, "稿件产物 ID") == script.artifact_id
+            and document_field(review_text, "稿件版本") == script.version
+            and document_field(review_text, "验收范围") == script.scope
+            and document_field(review_text, "总体结论") == "通过"
+            and document_field(review_text, "唯一被验收版本") == script.version
+        ):
+            matching_reviews.append(review)
+    if len(matching_reviews) != 1:
+        errors.append(
+            "Finalize 必须有且仅有一份 P7-REVIEW 报告，对同一 P6-SCRIPT 产物 ID/版本/范围"
+            "明确给出“通过”并记录唯一被验收版本；"
+            f"当前匹配数：{len(matching_reviews)}。"
+        )
+        return target, script, None
+    return target, script, matching_reviews[0]
+
+
+def check_finalize_checklist(root: Path, registry: dict[str, Artifact], target: Artifact | None,
+                             script: Artifact | None, review: Artifact | None, errors: list[str]) -> None:
+    checklist = registry.get("FINAL-CHECK")
+    if checklist is None:
+        errors.append("Finalize 缺少 FINAL-CHECK。")
+        return
+    path = resolve_artifact(root, checklist)
+    if path is None or not path.is_file():
+        errors.append("Finalize 的 FINAL-CHECK 不可读取。")
+        return
+    text = path.read_text(encoding="utf-8-sig")
+    context = f"FINAL-CHECK ({path})"
+    labels = (
+        "目标稿件产物 ID", "目标稿件版本", "定稿范围",
+        "对应 P7-REVIEW ID", "P7 验收结论", "作者明确批准记录",
+    )
+    required_fields(text, labels, context, errors)
+    if not (target and script and review):
+        return
+    expected = {
+        "目标稿件产物 ID": script.artifact_id,
+        "目标稿件版本": script.version,
+        "定稿范围": script.scope,
+        "对应 P7-REVIEW ID": review.artifact_id,
+        "P7 验收结论": "通过",
+    }
+    for label, value in expected.items():
+        actual = document_field(text, label)
+        if actual != value:
+            errors.append(f"{context} 的 {label} 必须与 P7 通过报告及 FINALIZE-TARGET 一致：应为 {value!r}，实际为 {actual!r}。")
+    approval = document_field(text, "作者明确批准记录")
+    scope_markers = (
+        f"范围 {script.scope}",
+        f"范围：{script.scope}",
+        f"范围:{script.scope}",
+        f"scope {script.scope}",
+        f"scope:{script.scope}",
+    )
+    scope_approved = any(marker.lower() in approval.lower() for marker in scope_markers)
+    if approval and (
+        script.artifact_id not in approval
+        or script.version not in approval
+        or not scope_approved
+    ):
+        errors.append(f"{context} 的作者明确批准记录必须明确指向目标稿件 ID、版本和范围：{script.artifact_id} / {script.version} / {script.scope}。")
 
 
 def check_source_copy_index(root: Path, artifact: Artifact, path: Path,
@@ -632,10 +743,34 @@ def check_document(root: Path, stage: str, artifact: Artifact, path: Path,
             for char_id in re.findall(r"P4-CHAR-[A-Za-z0-9_-]+", char_field.group(1)):
                 check_character_document(root, registry.get(char_id), char_id, context, errors)
     elif stage == "P7":
-        table_headers = ("正文位置", "文本证据", "问题与影响", "建议处理")
+        table_headers = ("正文位置", "依据文件及条款/节点", "实际差异与正文证据", "影响", "严重度")
         for header in table_headers:
             if header not in text:
-                errors.append(f"{context} 缺少审查报告列：{header}")
+                errors.append(f"{context} 缺少独立验收报告列：{header}")
+        required_fields(
+            text,
+            ("稿件产物 ID", "稿件版本", "验收范围", "委托/交付要求版本及状态",
+             "P0-SPEC 版本及状态", "P4 总纲版本及批准状态",
+             "对应 P5 单元大纲版本及批准状态", "实际读取覆盖", "总体结论"),
+            context,
+            errors,
+        )
+        conclusion = document_field(text, "总体结论")
+        if conclusion not in {"通过", "附条件通过/待补证", "不通过"}:
+            errors.append(f"{context} 总体结论必须明确为通过、附条件通过/待补证或不通过。")
+        accepted_version = document_field(text, "唯一被验收版本")
+        if conclusion == "通过" and not accepted_version:
+            errors.append(f"{context} 通过时必须填写唯一被验收版本。")
+        if conclusion != "通过" and accepted_version:
+            errors.append(f"{context} 只有验收通过时才能填写唯一被验收版本。")
+    elif stage == "Finalize":
+        required_fields(
+            text,
+            ("目标稿件产物 ID", "目标稿件版本", "定稿范围",
+             "对应 P7-REVIEW ID", "P7 验收结论", "作者明确批准记录"),
+            context,
+            errors,
+        )
 
 
 def check_character_document(root: Path, artifact: Artifact | None, artifact_id: str,
@@ -915,6 +1050,16 @@ def validate(root: Path, stage: str, phase: str, index_name: str, registry_name:
             errors.append(f"结构化记录文件不可定位：{artifact.artifact_id} ({artifact.path_text})")
         else:
             check_structured_jsonl(artifact, record_path, errors)
+    if errors:
+        return errors
+
+    finalize_target = finalize_script = finalize_review = None
+    if stage == "Finalize":
+        finalize_target, finalize_script, finalize_review = check_finalize_gate(root, registry, errors)
+        if phase in {"output", "handoff"}:
+            check_finalize_checklist(
+                root, registry, finalize_target, finalize_script, finalize_review, errors
+            )
     if errors:
         return errors
 
