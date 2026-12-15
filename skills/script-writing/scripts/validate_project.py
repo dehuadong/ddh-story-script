@@ -449,8 +449,8 @@ def check_finalize_checklist(root: Path, registry: dict[str, Artifact], target: 
         if actual != value:
             errors.append(f"{context} 的 {label} 必须与 P7 通过报告及 FINALIZE-TARGET 一致：应为 {value!r}，实际为 {actual!r}。")
     approval = document_field(text, "作者明确批准记录")
-    if approval and (script.artifact_id not in approval or script.version not in approval):
-        errors.append(f"{context} 的作者明确批准记录必须明确指向目标稿件 ID 和版本：{script.artifact_id} / {script.version}。")
+    if approval and any(value not in approval for value in (script.artifact_id, script.version, script.scope)):
+        errors.append(f"{context} 的作者明确批准记录必须明确指向目标稿件 ID、版本和范围：{script.artifact_id} / {script.version} / {script.scope}。")
 
 
 def check_source_copy_index(root: Path, artifact: Artifact, path: Path,
