@@ -13,6 +13,7 @@ on:
   push:
     branches:
       - "implementation/p6-*"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -34,7 +35,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: ""
 
       - name: Run complete skill-package validator
         working-directory: skills/script-writing
