@@ -231,5 +231,93 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertTrue(any("P6-V-READ task route" in e for e in self.errors()))
 
 
+    def test_p7_freezes_version_scope_and_approved_acceptance_baseline(self) -> None:
+        text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
+        for phrase in (
+            "稿件的唯一产物 ID、版本标识",
+            "验收范围",
+            "委托、P0-SPEC、P4 总纲、适用 P5 单元大纲",
+            "硬性约束、目标值、参考值",
+            "不得以抽样、摘要或局部样本推断全稿通过",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_p7_findings_require_body_and_approved_basis_evidence(self) -> None:
+        text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
+        for phrase in (
+            "正文与批准依据不一致",
+            "批准依据自身冲突/缺项",
+            "制作可行性风险",
+            "尚无法验证",
+            "纯审美建议",
+            "稿件产物 ID/版本",
+            "依据文件及条款/节点",
+            "实际差异",
+            "严重度",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_p7_conditional_or_failed_acceptance_cannot_enter_finalize(self) -> None:
+        text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
+        self.assertIn("只有“通过”结论可以交接至 Finalize", text)
+        self.assertIn("附条件通过/待补证和不通过均须先关闭阻断项", text)
+        self.assertIn("P7 通过也不等于作者批准定稿", text)
+
+    def test_finalize_requires_matching_p7_pass_and_explicit_author_approval(self) -> None:
+        text = (self.skill_root / "references" / "Finalize-定稿归档.md").read_text(encoding="utf-8")
+        for phrase in (
+            "P7-REVIEW-{SCOPE}-{VERSION}",
+            "验收结论为“通过”",
+            "稿件产物 ID、版本和范围必须与",
+            "作者针对该目标产物及版本的明确批准记录",
+            "P7 的“通过”不是作者批准",
+            "缺少 P7 通过报告",
+            "不得进入 FINAL 定稿归档",
+            "不重新执行 P7",
+            "不重做 P6 创作质量审查",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_skill_routes_acceptance_and_author_approval_to_separate_stages(self) -> None:
+        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        for phrase in (
+            "P7/Finalize 必读路由",
+            "只有“通过”可交 Finalize",
+            "P7 通过不等于作者批准",
+            "缺少任一条件不得标记 FINAL",
+            "Finalize 只核对交接条件",
+        ):
+            self.assertIn(phrase, text)
+        p7_row = next(line for line in text.splitlines() if line.startswith("| P7 |"))
+        finalize_row = next(line for line in text.splitlines() if line.startswith("| Finalize |"))
+        self.assertIn("独立只读定稿验收", p7_row)
+        self.assertIn("P7-REVIEW", finalize_row)
+        self.assertIn("作者明确批准", finalize_row)
+
+    def test_validator_rejects_missing_p7_finalize_gate(self) -> None:
+        self.edit(
+            "references/P7-审稿修订.md",
+            "只有“通过”结论可以交接至 Finalize",
+            "所有验收结论均可交接至 Finalize",
+        )
+        self.assertTrue(any("只有“通过”结论可以交接至 Finalize" in e for e in self.errors()))
+
+    def test_validator_rejects_finalize_without_p7_pass_and_author_approval(self) -> None:
+        self.edit(
+            "references/Finalize-定稿归档.md",
+            "P7 的“通过”不是作者批准",
+            "P7 的“通过”即视为作者批准",
+        )
+        self.assertTrue(any("P7 的“通过”不是作者批准" in e for e in self.errors()))
+
+    def test_validator_rejects_missing_p7_finalize_natural_language_route(self) -> None:
+        self.edit(
+            "SKILL.md",
+            "只有“通过”可交 Finalize",
+            "任何验收结论均可交 Finalize",
+        )
+        self.assertTrue(any("只有“通过”可交 Finalize" in e for e in self.errors()))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
