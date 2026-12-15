@@ -377,6 +377,19 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             )
             self.assertTrue(any("路径、版本和范围完全匹配" in error for error in errors))
 
+    def test_project_finalize_gate_rejects_unapproved_target(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "script.md").write_text("script", encoding="utf-8")
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "REVIEW", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_gate(
+                root, {target.artifact_id: target, script.artifact_id: script}, errors
+            )
+            self.assertTrue(any("作者明确批准" in error for error in errors))
+
+
     def test_project_finalize_checklist_requires_matching_report_and_author_record(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
