@@ -25,7 +25,7 @@ EXPECTED_STAGES = (
     "P4-故事总纲.md",
     "P5-单元规划.md",
     "P6-剧本创作.md",
-    "P7-审稿修订.md",
+    "P7-剧本验收.md",
 )
 EXPECTED_STAGE_DIRS = (
     "P0-立项与素材/",
@@ -35,7 +35,7 @@ EXPECTED_STAGE_DIRS = (
     "P4-故事总纲/",
     "P5-单元规划/",
     "P6-剧本创作/",
-    "P7-审稿修订/",
+    "P7-剧本验收/",
 )
 REQUIRED_REFERENCES = (
     "剧本格式规范.md",
@@ -57,7 +57,7 @@ INPUT_CONTRACTS = {
     "P4-故事总纲.md": ("P3-STORY", "P0-SPEC", "P4-OUTLINE"),
     "P5-单元规划.md": ("P4-OUTLINE", "P0-SPEC", "P5-UNIT-{UNIT_ID}"),
     "P6-剧本创作.md": ("P5-UNIT-{UNIT_ID}", "P0-SPEC", "P4-OUTLINE", "P6-SCRIPT-{UNIT_ID}", "P5-NARRATIVE-LEDGER"),
-    "P7-审稿修订.md": ("P6-SCRIPT-{UNIT_ID}", "P4-OUTLINE", "P5-UNIT-{UNIT_ID}", "P0-SPEC", "P5-NARRATIVE-LEDGER"),
+    "P7-剧本验收.md": ("P6-SCRIPT-{UNIT_ID}", "P4-OUTLINE", "P5-UNIT-{UNIT_ID}", "P0-SPEC", "P5-NARRATIVE-LEDGER"),
 }
 OUTPUT_CONTRACTS = {
     "P0-立项与素材.md": ("P0-SPEC", "PROJECT-INDEX", "P0-SOURCES"),
@@ -67,7 +67,7 @@ OUTPUT_CONTRACTS = {
     "P4-故事总纲.md": ("P4-OUTLINE", "P4-CHAR-{CHAR_ID}", "WORLD-KB-INDEX", "PEOPLE-REL-INDEX"),
     "P5-单元规划.md": ("P5-UNIT-{UNIT_ID}", "P5-SCENES-{UNIT_ID}", "P5-NARRATIVE-LEDGER"),
     "P6-剧本创作.md": ("P6-SCRIPT-WHOLE", "P6-SCRIPT-{UNIT_ID}"),
-    "P7-审稿修订.md": ("P7-REVIEW-{SCOPE}-{VERSION}",),
+    "P7-剧本验收.md": ("P7-REVIEW-{SCOPE}-{VERSION}",),
 }
 PHASE_LAYERS = {
     "P0-立项与素材.md": ("L1", "L2", "L3", "L4", "L5"),
@@ -77,7 +77,7 @@ PHASE_LAYERS = {
     "P4-故事总纲.md": ("L2", "L4"),
     "P5-单元规划.md": ("L2", "L3", "L4"),
     "P6-剧本创作.md": (),
-    "P7-审稿修订.md": ("L2", "L3", "L4", "L5"),
+    "P7-剧本验收.md": ("L2", "L3", "L4", "L5"),
 }
 INTERNAL_MARKERS = {
     "P0-立项与素材.md": ("P0-D-PROFILE", "P0-D-REGISTRY", "P0-D-SOURCE", "P0-G-READY"),
@@ -87,7 +87,7 @@ INTERNAL_MARKERS = {
     "P4-故事总纲.md": ("P4-D-BASELINE", "P4-M-OUTLINE", "P4-D-STATE"),
     "P5-单元规划.md": ("P5-D-UNIT-MAP", "P5-M-SEGMENT", "P5-D-UNIT-LEDGER"),
     "P6-剧本创作.md": ("P6-M1", "P6-M2", "P6-M3", "P6-M4", "P6-M5", "P6-M6", "P6-M7", "P6-V-MACHINE", "P6-V-READ"),
-    "P7-审稿修订.md": ("P7-V-REGRESSION", "P7-M-REVIEW", "P7-D-FINDINGS"),
+    "P7-剧本验收.md": ("P7-V-REGRESSION", "P7-M-REVIEW", "P7-D-FINDINGS"),
 }
 CONTROL_INPUTS = {
     "P0": ("CHAT-REQUEST", "PROJECT-INDEX"),
@@ -108,7 +108,7 @@ PHASE_TEMPLATES = {
     "P4": ("故事总纲.md", "人物档案.md"),
     "P5": ("单元大纲.md", "分场提纲.md", "叙事信息台账.md"),
     "P6": ("剧本正文.md",),
-    "P7": ("审查报告.md",),
+    "P7": ("剧本验收报告.md",),
     "Finalize": ("定稿检查单.md",),
 }
 MARKDOWN_LINK = re.compile(r"\]\((?P<target>[^)\s]+)(?:\s+[^)]*)?\)")
@@ -203,7 +203,7 @@ def validate(skill_root: Path) -> list[str]:
             if f"--stage Finalize --phase {phase}" not in finalize_text:
                 errors.append(f"Finalize method is missing the Finalize/{phase} project-validation command.")
 
-    p7_template = skill_root / "templates" / "审查报告.md"
+    p7_template = skill_root / "templates" / "剧本验收报告.md"
     if p7_template.is_file():
         p7_template_text = p7_template.read_text(encoding="utf-8-sig")
         for required_field in (
@@ -791,7 +791,7 @@ def validate(skill_root: Path) -> list[str]:
         if re.search(r"(?m)^## 路由轴$|^### P6-L[1-5]｜", p6_text):
             errors.append("P6 must consume the project routes already resolved by P0/P5.")
 
-    p7_file = skill_root / "references" / "P7-审稿修订.md"
+    p7_file = skill_root / "references" / "P7-剧本验收.md"
     if p7_file.is_file():
         p7_text = p7_file.read_text(encoding="utf-8-sig")
         for required_rule in (
