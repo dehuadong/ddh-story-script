@@ -63,7 +63,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             "涉及 M4 已设计的行动并行关系计时、共享时段核算及排演实测校准时必读并执行 P6-M6-L03；叙事时间、密度、晚进早出和戏剧节拍设计分别回 M3/M4。",
             "删除了共享表演节拍路由。",
         )
-        self.assertTrue(any("SKILL.md is missing mandatory M6/M7/self-check routing" in e for e in self.errors()))
+        self.assertTrue(any("SKILL.md is missing mandatory narrowed M6/M7 routing" in e for e in self.errors()))
 
     def test_missing_diagnostic_only_boundary_is_detected(self) -> None:
         self.edit(
@@ -146,7 +146,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_m7_is_triggered_by_actual_scope_and_reuses_existing_ledger(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
         self.assertIn("仅核对本次正文实际涉及/影响的事项", text)
-        self.assertIn("项目已经建立 P5-NARRATIVE-LEDGER", text)
+        self.assertIn("项目已经建立 `P5-NARRATIVE-LEDGER`", text)
         self.assertIn("不创建、不补造、不强行执行", text)
         self.assertIn("不自动升级为全量连续性审查", text)
         self.assertNotIn("九类连续性状态核验", text)
