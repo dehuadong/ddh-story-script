@@ -553,6 +553,9 @@ def validate(skill_root: Path) -> list[str]:
             ):
                 if required not in dialogue_text:
                     errors.append(f"P6-M5 resource is missing substantive dialogue method: {required}.")
+            for peer_name, peer_resource in (("P6-M1", scene_resource), ("P6-M4", action_resource)):
+                if peer_resource.is_file() and "P6-M5" not in peer_resource.read_text(encoding="utf-8-sig"):
+                    errors.append(f"{peer_name} must retain its dialogue-writing collaboration route to P6-M5.")
         if not re.search(r"(?m)^### `P6-M5`｜对白与人物语言创作$", p6_text):
             errors.append("P6-M5 must have one stable common dialogue-method heading.")
         if "P6-M5-L01" not in skill_text or "P6-M5-L03" not in skill_text:
