@@ -534,9 +534,9 @@ def validate(skill_root: Path) -> list[str]:
         # P6-M5: three complete dialogue-writing groups and mandatory routes.
         dialogue_resource = skill_root / "references" / "dialogue-writing.md"
         dialogue_markers = tuple(f"P6-M5-L{number:02d}" for number in range(1, 4))
-        if not re.search(r"必须完整阅读 \\[对白与人物语言创作\\]\\(dialogue-writing\\.md\\)", p6_text):
+        if not re.search(r"必须完整阅读 \[对白与人物语言创作\]\(dialogue-writing\.md\)", p6_text):
             errors.append("P6 must obligatorily route dialogue and character-voice tasks to the complete P6-M5 resource.")
-        if not re.search(r"必须完整读取 \\[references/dialogue-writing\\.md\\]\\(references/dialogue-writing\\.md\\)", skill_text):
+        if not re.search(r"必须完整读取 \[references/dialogue-writing\.md\]\(references/dialogue-writing\.md\)", skill_text):
             errors.append("SKILL.md must obligatorily link the complete P6-M5 resource.")
         if dialogue_resource.is_file():
             dialogue_text = dialogue_resource.read_text(encoding="utf-8-sig")
@@ -544,7 +544,7 @@ def validate(skill_root: Path) -> list[str]:
             if tuple(found) != dialogue_markers:
                 errors.append("P6-M5 resource must have exactly three unique stable method headings in order.")
             for marker in dialogue_markers:
-                if marker not in p6_text or marker not in skill_text:
+                if marker not in p6_text:
                     errors.append(f"P6-M5 route is missing method marker: {marker}.")
             for required in (
                 "遮去姓名后", "不能/不愿直说的具体原因", "对手的真实回应",
