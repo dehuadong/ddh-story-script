@@ -520,12 +520,12 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "final-check.md").write_text(
-                "- 目标稿件产物 ID：P6-SCRIPT-E001\\n"
-                "- 目标稿件版本：v2\\n"
-                "- 定稿范围：E001\\n"
-                "- 对应 P7-REVIEW ID：P7-REVIEW-E001-v2\\n"
-                "- P7 验收结论：通过\\n"
-                "- 作者明确批准记录：\\n",
+                "- 目标稿件产物 ID：P6-SCRIPT-E001\n"
+                "- 目标稿件版本：v2\n"
+                "- 定稿范围：E001\n"
+                "- 对应 P7-REVIEW ID：P7-REVIEW-E001-v2\n"
+                "- P7 验收结论：通过\n"
+                "- 作者明确批准记录：\n",
                 encoding="utf-8",
             )
             target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
