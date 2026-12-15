@@ -331,7 +331,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
                 "- 唯一被验收版本：v2\n",
                 encoding="utf-8",
             )
-            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "REVIEW", "v2", "E001")
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
             script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
             review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
             errors: list[str] = []
@@ -354,7 +354,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
                 "- 总体结论：附条件通过/待补证\n",
                 encoding="utf-8",
             )
-            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "REVIEW", "v2", "E001")
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
             script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
             review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
             errors: list[str] = []
@@ -369,7 +369,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "script.md").write_text("script", encoding="utf-8")
-            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "REVIEW", "v3", "E001")
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v3", "E001")
             script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
             errors: list[str] = []
             project_contracts.check_finalize_gate(
@@ -389,7 +389,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
                 "- 作者明确批准记录：作者于 2026-12-15 明确批准 P6-SCRIPT-E001 v2，范围 E001。\n",
                 encoding="utf-8",
             )
-            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "REVIEW", "v2", "E001")
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
             script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
             review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
             checklist = project_contracts.Artifact("FINAL-CHECK", "final-check.md", "FINAL", "f1", "E001")
