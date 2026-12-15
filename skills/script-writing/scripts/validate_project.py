@@ -359,7 +359,7 @@ def required_fields(text: str, labels: tuple[str, ...], context: str, errors: li
 
 
 def document_field(text: str, label: str) -> str:
-    match = re.search(rf"(?m)^\\s*-\\s*{re.escape(label)}(?:（[^）]*）)?\\s*[：:]\\s*(.*?)\\s*$", text)
+    match = re.search(rf"(?m)^\s*-\s*{re.escape(label)}(?:（[^）]*）)?\s*[：:]\s*(.*?)\s*$", text)
     return match.group(1).strip() if match else ""
 
 
