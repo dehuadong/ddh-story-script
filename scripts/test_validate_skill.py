@@ -225,7 +225,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_validator_rejects_missing_v_read_controller_route(self) -> None:
         self.edit(
             "SKILL.md",
-            "意见处置不是改稿授权",
+            "意见接受不等于修改授权",
             "意见接受自动授权改稿",
         )
         self.assertTrue(any("P6-V-READ task route" in e for e in self.errors()))
