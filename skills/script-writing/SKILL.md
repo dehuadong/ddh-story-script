@@ -47,7 +47,7 @@ description: 以平台短剧（如红果）创作为主的剧本创作技能，�
 | P3 | 故事构建与边界 | `P3-M-STORY`、`P3-D-SCOPE` |
 | P4 | 故事基线与展开 | `P4-D-BASELINE`、`P4-M-OUTLINE`、`P4-D-STATE` |
 | P5 | 拆分、映射、单元状态 | `P5-M-SEGMENT`、`P5-D-UNIT-MAP`、`P5-D-UNIT-LEDGER` |
-| P6 | 细纲输入、戏剧现场实现、验证 | `P6-M1`（`P6-M1-L01` 至 `P6-M1-L05`）、`P6-M2`（`P6-M2-L01` 至 `P6-M2-L03` 及其完整下级瞄点）、`P6-M4`、`P6-M5`、`P6-M6`、`P6-M7`；`P6-V-MACHINE`、`P6-V-READ` |
+| P6 | 细纲输入、戏剧现场实现、验证 | `P6-M1`（`P6-M1-L01` 至 `P6-M1-L05`）、`P6-M2`（`P6-M2-L01` 至 `P6-M2-L03` 及其完整下级瞄点）、`P6-M3`（`P6-M3-L01` 至 `P6-M3-L04` 及其完整下级瞄点）、`P6-M4`、`P6-M5`、`P6-M6`、`P6-M7`；`P6-V-MACHINE`、`P6-V-READ` |
 | P7 | 审读、回归、问题记录 | `P7-M-REVIEW`、`P7-V-REGRESSION`、`P7-D-FINDINGS` |
 
 | L 瞄点 | 分类问题 | 可选形态 |
@@ -114,7 +114,7 @@ description: 以平台短剧（如红果）创作为主的剧本创作技能，�
 - P3： [references/P3-故事构建.md](references/P3-故事构建.md)
 - P4： [references/P4-故事总纲.md](references/P4-故事总纲.md)
 - P5： [references/P5-单元规划.md](references/P5-单元规划.md)
-- P6： [references/P6-剧本创作.md](references/P6-剧本创作.md)；完整正文创作、整场改写或场景问题诊断必须完整读取 [references/scene-dramaturgy.md](references/scene-dramaturgy.md)（`P6-M1`，`P6-M1-L01` 至 `P6-M1-L05`）；完整正文创作、整场改写或场景问题诊断，以及涉及人物动机、选择、主动性、压力、关系、权力、冲突/对抗策略的定向任务必须完整读取 [references/character-conflict.md](references/character-conflict.md)（`P6-M2`，`P6-M2-L01` 至 `P6-M2-L03` 及其下级瞄点）；定向任务按阶段页的专业方法调用契约读取、执行和回查。剧本格式遵循 [references/剧本格式规范.md](references/剧本格式规范.md)，正文骨架见 [templates/剧本正文.md](templates/剧本正文.md)
+- P6： [references/P6-剧本创作.md](references/P6-剧本创作.md)；完整正文创作、整场改写或场景问题诊断必须完整读取 [references/scene-dramaturgy.md](references/scene-dramaturgy.md)（`P6-M1`，`P6-M1-L01` 至 `P6-M1-L05`）；完整正文创作、整场改写或场景问题诊断，以及涉及人物动机、选择、主动性、压力、关系、权力、冲突/对抗策略的定向任务必须完整读取 [references/character-conflict.md](references/character-conflict.md)（`P6-M2`，`P6-M2-L01` 至 `P6-M2-L03` 及其下级瞄点）；完整正文创作、整场改写或场景问题诊断，以及涉及叙事聚焦、时间、多线、信息差、悬念、铺垫回收、反转、反讽、情感或开合的定向任务必须完整读取 [references/narrative-emotion.md](references/narrative-emotion.md)（`P6-M3`，`P6-M3-L01` 至 `P6-M3-L04` 及其下级瞄点）；定向任务按阶段页的专业方法调用契约读取、执行和回查。剧本格式遵循 [references/剧本格式规范.md](references/剧本格式规范.md)，正文骨架见 [templates/剧本正文.md](templates/剧本正文.md)
 - 项目目录与每阶段路径： [references/产物目录结构.md](references/产物目录结构.md)
 - P7： [references/P7-审稿修订.md](references/P7-审稿修订.md)
 - 定稿归档：用户要求将某范围标为定稿时，读取 [references/Finalize-定稿归档.md](references/Finalize-定稿归档.md)。Finalize 是跨阶段产物动作，不是 P8。
