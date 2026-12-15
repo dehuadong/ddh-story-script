@@ -1,6 +1,6 @@
 # P6 写作方法专项探索研究（第一批：仓库逐项对照）
 
-状态：研究底稿，待补共享研究来源；非实施设计、非技能规范。
+状态：R01 已完成；共享研究已在独立 R02/R03 文档完成，见下方后续文档。非实施设计、非技能规范。
 日期：2026-12-15
 
 ## 1. 范围与证据版本
@@ -12,7 +12,7 @@
 - 参考 [ai-screenplay-development/SKILL.md](https://github.com/dehuadong/novel-to-drama/blob/main/.agents/skills/ai-screenplay-development/SKILL.md)：完整读取指定 P9 与通用规则。
 - [screenplay-writing.md](https://github.com/dehuadong/novel-to-drama/blob/main/.agents/skills/ai-screenplay-development/references/screenplay-writing.md)：blob 45e6873758031fc79fa100b7b73d753c374e4f4f，全文读取。
 - [p9-editorial-pipeline.md](https://github.com/dehuadong/novel-to-drama/blob/main/.agents/skills/ai-screenplay-development/references/p9-editorial-pipeline.md)：全文读取。
-- [共享探索研究](https://chatgpt.com/share/6b2097a1-c300-83e8-976e-290fd0296f21)：访问受限，未读取正文；待用户提供。不得将推测写成该来源结论。
+- [共享探索研究](https://chatgpt.com/share/6b2097a1-c300-83e8-976e-290fd0296f21)：R01 时访问受限；用户随后上传两份研究 Markdown，已在 [R02/R03](2026-12-15-p6-writing-methods-shared-research.md) 全文读取并形成逐项映射。
 - 目标仓库根未发现 AGENTS.md；现有设计笔记位于 .agents/notes/implemented。本研究先单列 .agents/notes/research，未归档为已实施。
 
 ## 2. 吸收原则与责任边界
@@ -95,4 +95,4 @@ R03：逐项梳理保留、替换、合并、拆分、边界排除及理由，�
 设计阶段：在研究完成后另立设计与分批执行文档，明确文件范围、专业模块结构、触发路由、接口决定、测试和验收。只在授权后修改技能正文。
 实施建议：先 M1，再 M4，再 M5，再 M6/M7 最小必要增补，最后总控/检查与锚点回归。此处只是研究候选切分，不是已批准执行方案。每批核验具体方法覆盖、适用条件、可执行性、判断和改写示例、既有能力无损、格式/台账/阶段职责与机械校验兼容；不以静态关键词或规则数量证明艺术质量。
 
-未解决事项：共享参考未读；独立已有剧本输入接口及是否涉及 P7/Finalize 属设计决定，暂不扩大修改范围。
+后续状态：共享参考已补齐，R02/R03 已完成，见 [共享研究逐方法映射](2026-12-15-p6-writing-methods-shared-research.md)。独立 [整改设计与分批实施方案](../design/2026-12-15-p6-writing-methods-remediation-plan.md) 已形成，待评审与实施授权；保持独立已有剧本输入接口及 P7/Finalize 职责，不扩大修改范围。
