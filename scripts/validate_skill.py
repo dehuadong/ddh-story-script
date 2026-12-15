@@ -688,13 +688,13 @@ def validate(skill_root: Path) -> list[str]:
             "未受影响正文是否保持不变",
             "未完整读取不得宣称全稿审查或综合评价",
             "成立/基本成立但有局部问题/存在实质问题/未评价",
-            "不构成独立验收",
+            "P6-V-READ 的任何作者自检、创作质量审查或综合评价均不构成 P7 独立定稿验收",
         ):
             if self_check_rule not in p6_text:
                 errors.append(f"P6-V-READ is missing its creative-quality review/evaluation contract: {self_check_rule}.")
         for review_route in (
-            "创作质量审查、综合评价时必须读取 P6 阶段页",
-            "意见处置不是改稿授权",
+            "用户要求作者自检/通读、创作质量审查、多专业方法审查、审查意见处置、授权修订后复核/回归或综合创作质量评价时，必须完整读取",
+            "意见接受不等于修改授权",
             "模型按多专业方法分别分析，不得宣称是多个真实独立审稿人",
             "未完整读取时明确限定为局部/抽样评价",
             "独立定稿验收转 P7",
