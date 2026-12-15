@@ -38,6 +38,7 @@ REQUIRED_REFERENCES = (
     "Finalize-定稿归档.md",
     "阶段瞄点使用.md",
     "scene-dramaturgy.md",
+    "character-conflict.md",
 )
 INPUT_CONTRACTS = {
     "P0-立项与素材.md": ("CHAT-REQUEST", "PROJECT-INDEX", "P0-SOURCES", "SRC-{SOURCE_ID}"),
@@ -76,7 +77,7 @@ INTERNAL_MARKERS = {
     "P3-故事构建.md": ("P3-M-STORY", "P3-D-SCOPE"),
     "P4-故事总纲.md": ("P4-D-BASELINE", "P4-M-OUTLINE", "P4-D-STATE"),
     "P5-单元规划.md": ("P5-D-UNIT-MAP", "P5-M-SEGMENT", "P5-D-UNIT-LEDGER"),
-    "P6-剧本创作.md": ("P6-M1", "P6-M4", "P6-M5", "P6-M6", "P6-M7", "P6-V-MACHINE", "P6-V-READ"),
+    "P6-剧本创作.md": ("P6-M1", "P6-M2", "P6-M4", "P6-M5", "P6-M6", "P6-M7", "P6-V-MACHINE", "P6-V-READ"),
     "P7-审稿修订.md": ("P7-V-REGRESSION", "P7-M-REVIEW", "P7-D-FINDINGS"),
 }
 CONTROL_INPUTS = {
@@ -403,7 +404,7 @@ def validate(skill_root: Path) -> list[str]:
     if p6_file.is_file():
         p6_text = p6_file.read_text(encoding="utf-8-sig")
         for marker in (
-            "P6-M1", "P6-M4", "P6-M5", "P6-M6", "P6-M7",
+            "P6-M1", "P6-M2", "P6-M4", "P6-M5", "P6-M6", "P6-M7",
             "P6-V-MACHINE", "P6-V-READ", "P6-V-HARD", "P6-V-METRIC",
             "P6-V-DIALOGUE", "P6-V-PROP",
         ):
@@ -427,6 +428,35 @@ def validate(skill_root: Path) -> list[str]:
                     errors.append(f"P6-M1 route is missing method marker: {marker}.")
         if "P6-M1-L01" not in skill_text or "P6-M1-L05" not in skill_text:
             errors.append("SKILL.md must identify the P6-M1 method range.")
+        # P6-M2 is a common professional-method module, not a medium/episode
+        # branch. Require its full linked resource and unique scoped L headings.
+        character_resource = skill_root / "references" / "character-conflict.md"
+        character_markers = tuple(
+            marker for group, count in ((1, 6), (2, 4), (3, 4))
+            for marker in (f"P6-M2-L{group:02d}",) + tuple(
+                f"P6-M2-L{group:02d}-L{number:02d}" for number in range(1, count + 1)
+            )
+        )
+        if not re.search(r"必须完整阅读\[人物、关系与戏剧冲突\]\(character-conflict\.md\)", p6_text):
+            errors.append("P6 must obligatorily route character/conflict tasks to the complete P6-M2 resource.")
+        if not re.search(r"必须完整读取 \[references/character-conflict\.md\]\(references/character-conflict\.md\)", skill_text):
+            errors.append("SKILL.md must obligatorily link the complete P6-M2 resource.")
+        if character_resource.is_file():
+            character_text = character_resource.read_text(encoding="utf-8-sig")
+            found = re.findall(r"(?m)^#{2,3} (P6-M2-L[0-9]+(?:-L[0-9]+)?)｜", character_text)
+            if tuple(found) != character_markers:
+                errors.append("P6-M2 resource must have exactly three groups and fourteen unique scoped method headings in order.")
+            if len(re.findall(r"(?m)^## P6-M2-L[0-9]+｜", character_text)) != 3 or len(re.findall(r"(?m)^### P6-M2-L[0-9]+-L[0-9]+｜", character_text)) != 14:
+                errors.append("P6-M2 group/method heading levels must match their scoped IDs.")
+            for marker in character_markers:
+                if f"`{marker}` |" not in p6_text:
+                    errors.append(f"P6-M2 route is missing method marker: {marker}.")
+        if "P6-M2-L01" not in skill_text or "P6-M2-L03" not in skill_text:
+            errors.append("SKILL.md must identify the P6-M2 method range.")
+        if scene_resource.is_file() and not re.search(r"必须完整阅读\[人物、关系与戏剧冲突\]\(character-conflict\.md\)", scene_text):
+            errors.append("P6-M1 must obligatorily call the complete P6-M2 resource for character/conflict collaboration.")
+        if re.findall(r"(?m)^### `P6-M2`｜([^\n]+)$", p6_text) != ["人物、关系与戏剧冲突"]:
+            errors.append("P6-M2 must have one common character/conflict heading, not a medium/episode branch.")
         if "templates/剧本正文.md" not in p6_text:
             errors.append("P6产物契约 must identify the screenplay-body template.")
         if "[剧本格式规范](剧本格式规范.md)" not in p6_text:
@@ -442,7 +472,7 @@ def validate(skill_root: Path) -> list[str]:
         for required_rule in ("行动链与人物反应", "情绪与可执行表演", "空间与道具连续", "节奏、视听依据与取舍"):
             if required_rule not in p6_text:
                 errors.append(f"P6 method is missing the consolidated performability rule: {required_rule}.")
-        if re.search(r"(?m)^## P6-[FR]｜", p6_text) or re.search(r"(?m)^### `P6-M[23]`｜", p6_text):
+        if re.search(r"(?m)^## P6-[FR]｜", p6_text) or re.search(r"(?m)^### `P6-M3`｜", p6_text):
             errors.append("P6 must not branch writing methods by medium form or episode relation.")
         if re.search(r"(?m)^## 路由轴$|^### P6-L[1-5]｜", p6_text):
             errors.append("P6 must consume the project routes already resolved by P0/P5.")
