@@ -358,6 +358,98 @@ def required_fields(text: str, labels: tuple[str, ...], context: str, errors: li
             errors.append(f"{context} 缺少已填写字段：{label}")
 
 
+def document_field(text: str, label: str) -> str:
+    match = re.search(rf"(?m)^\\s*-\\s*{re.escape(label)}(?:（[^）]*）)?\\s*[：:]\\s*(.*?)\\s*$", text)
+    return match.group(1).strip() if match else ""
+
+
+def check_finalize_gate(root: Path, registry: dict[str, Artifact], errors: list[str]) -> tuple[Artifact | None, Artifact | None, Artifact | None]:
+    """Require one exact P6 target and one matching P7 pass report before Finalize."""
+    target = registry.get("FINALIZE-TARGET")
+    if target is None:
+        errors.append("Finalize 缺少 FINALIZE-TARGET。")
+        return None, None, None
+    if not target.version or not target.scope or not resolve_artifact(root, target):
+        errors.append("FINALIZE-TARGET 必须登记可定位路径、明确版本和明确范围。")
+        return target, None, None
+
+    scripts = [
+        item for item in row_matches(registry, "P6-SCRIPT-*")
+        if item.path_text == target.path_text
+        and item.version == target.version
+        and item.scope == target.scope
+    ]
+    if len(scripts) != 1:
+        errors.append(
+            "FINALIZE-TARGET 必须与唯一一个 P6-SCRIPT 产物的路径、版本和范围完全匹配；"
+            f"当前匹配数：{len(scripts)}。"
+        )
+        return target, None, None
+    script = scripts[0]
+    script_path = resolve_artifact(root, script)
+    if script_path is None or not script_path.is_file():
+        errors.append(f"Finalize 目标稿件不可读取：{script.artifact_id}")
+        return target, script, None
+
+    matching_reviews: list[Artifact] = []
+    for review in row_matches(registry, "P7-REVIEW-*"):
+        review_path = resolve_artifact(root, review)
+        if review_path is None or not review_path.is_file():
+            continue
+        review_text = review_path.read_text(encoding="utf-8-sig")
+        if (
+            document_field(review_text, "稿件产物 ID") == script.artifact_id
+            and document_field(review_text, "稿件版本") == script.version
+            and document_field(review_text, "验收范围") == script.scope
+            and document_field(review_text, "总体结论") == "通过"
+            and document_field(review_text, "唯一被验收版本") == script.version
+        ):
+            matching_reviews.append(review)
+    if len(matching_reviews) != 1:
+        errors.append(
+            "Finalize 必须有且仅有一份 P7-REVIEW 报告，对同一 P6-SCRIPT 产物 ID/版本/范围"
+            "明确给出“通过”并记录唯一被验收版本；"
+            f"当前匹配数：{len(matching_reviews)}。"
+        )
+        return target, script, None
+    return target, script, matching_reviews[0]
+
+
+def check_finalize_checklist(root: Path, registry: dict[str, Artifact], target: Artifact | None,
+                             script: Artifact | None, review: Artifact | None, errors: list[str]) -> None:
+    checklist = registry.get("FINAL-CHECK")
+    if checklist is None:
+        errors.append("Finalize 缺少 FINAL-CHECK。")
+        return
+    path = resolve_artifact(root, checklist)
+    if path is None or not path.is_file():
+        errors.append("Finalize 的 FINAL-CHECK 不可读取。")
+        return
+    text = path.read_text(encoding="utf-8-sig")
+    context = f"FINAL-CHECK ({path})"
+    labels = (
+        "目标稿件产物 ID", "目标稿件版本", "定稿范围",
+        "对应 P7-REVIEW ID", "P7 验收结论", "作者明确批准记录",
+    )
+    required_fields(text, labels, context, errors)
+    if not (target and script and review):
+        return
+    expected = {
+        "目标稿件产物 ID": script.artifact_id,
+        "目标稿件版本": script.version,
+        "定稿范围": script.scope,
+        "对应 P7-REVIEW ID": review.artifact_id,
+        "P7 验收结论": "通过",
+    }
+    for label, value in expected.items():
+        actual = document_field(text, label)
+        if actual != value:
+            errors.append(f"{context} 的 {label} 必须与 P7 通过报告及 FINALIZE-TARGET 一致：应为 {value!r}，实际为 {actual!r}。")
+    approval = document_field(text, "作者明确批准记录")
+    if approval and (script.artifact_id not in approval or script.version not in approval):
+        errors.append(f"{context} 的作者明确批准记录必须明确指向目标稿件 ID 和版本：{script.artifact_id} / {script.version}。")
+
+
 def check_source_copy_index(root: Path, artifact: Artifact, path: Path,
                             registry: dict[str, Artifact], errors: list[str]) -> None:
     """Validate a non-authoritative source-copy manifest and every indexed segment."""
