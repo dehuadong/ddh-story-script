@@ -738,7 +738,7 @@ def check_document(root: Path, stage: str, artifact: Artifact, path: Path,
             text,
             ("稿件产物 ID", "稿件版本", "验收范围", "委托/交付要求版本及状态",
              "P0-SPEC 版本及状态", "P4 总纲版本及批准状态",
-             "实际读取覆盖", "总体结论"),
+             "对应 P5 单元大纲版本及批准状态", "实际读取覆盖", "总体结论"),
             context,
             errors,
         )
