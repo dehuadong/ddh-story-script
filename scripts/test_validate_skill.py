@@ -101,6 +101,14 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertIn("不创作、不润色、不重构、不修订", row)
         self.assertNotIn("授权后更新 P6-SCRIPT", row)
 
+    def test_p7_official_name_and_acceptance_template_are_consistent(self) -> None:
+        text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# P7｜剧本验收"))
+        self.assertIn("templates/剧本验收报告.md", text)
+        self.assertNotIn("templates/审查报告.md", text)
+        self.assertTrue((self.skill_root / "templates" / "剧本验收报告.md").is_file())
+        self.assertFalse((self.skill_root / "templates" / "审查报告.md").exists())
+
     def test_p6_stage_page_separates_creation_quality_from_p7_acceptance(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
         self.assertIn("P6 不是单向“写初稿”步骤", text)
