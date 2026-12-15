@@ -349,6 +349,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             root = Path(directory)
             (root / "script.md").write_text("script", encoding="utf-8")
             (root / "review.md").write_text(
+                "- 报告 ID：P7-REVIEW-E001-v2\n"
                 "- 稿件产物 ID：P6-SCRIPT-E001\n"
                 "- 稿件版本：v2\n"
                 "- 验收范围：E001\n"
@@ -368,16 +369,41 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             self.assertEqual(errors, [])
             self.assertEqual(resolved, (target, script, review))
 
+    def test_project_finalize_gate_rejects_report_id_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "script.md").write_text("script", encoding="utf-8")
+            (root / "review.md").write_text(
+                "- 报告 ID：P7-REVIEW-E001-v1\\n"
+                "- 稿件产物 ID：P6-SCRIPT-E001\\n"
+                "- 稿件版本：v2\\n"
+                "- 验收范围：E001\\n"
+                "- 总体结论：通过\\n"
+                "- 唯一被验收版本：v2\\n",
+                encoding="utf-8",
+            )
+            target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
+            script = project_contracts.Artifact("P6-SCRIPT-E001", "script.md", "APPROVED", "v2", "E001")
+            review = project_contracts.Artifact("P7-REVIEW-E001-v2", "review.md", "REVIEW", "r1", "E001")
+            errors: list[str] = []
+            project_contracts.check_finalize_gate(
+                root,
+                {target.artifact_id: target, script.artifact_id: script, review.artifact_id: review},
+                errors,
+            )
+            self.assertTrue(any("当前匹配数：0" in error for error in errors))
+
     def test_project_finalize_gate_rejects_p7_report_for_different_script_scope(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "script.md").write_text("script", encoding="utf-8")
             (root / "review.md").write_text(
-                "- 稿件产物 ID：P6-SCRIPT-E001\\n"
-                "- 稿件版本：v2\\n"
-                "- 验收范围：E002\\n"
-                "- 总体结论：通过\\n"
-                "- 唯一被验收版本：v2\\n",
+                "- 报告 ID：P7-REVIEW-E001-v2\n"
+                "- 稿件产物 ID：P6-SCRIPT-E001\n"
+                "- 稿件版本：v2\n"
+                "- 验收范围：E002\n"
+                "- 总体结论：通过\n"
+                "- 唯一被验收版本：v2\n",
                 encoding="utf-8",
             )
             target = project_contracts.Artifact("FINALIZE-TARGET", "script.md", "APPROVED", "v2", "E001")
@@ -396,6 +422,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             root = Path(directory)
             (root / "script.md").write_text("script", encoding="utf-8")
             (root / "review.md").write_text(
+                "- 报告 ID：P7-REVIEW-E001-v2\n"
                 "- 稿件产物 ID：P6-SCRIPT-E001\n"
                 "- 稿件版本：v2\n"
                 "- 验收范围：E001\n"
