@@ -39,3 +39,7 @@ jobs:
       - name: Run complete skill-package validator
         working-directory: .
         run: python scripts/validate_skill.py
+
+      - name: Run validator negative regression tests
+        working-directory: .
+        run: python scripts/test_validate_skill.py
