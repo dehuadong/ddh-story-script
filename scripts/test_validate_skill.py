@@ -421,7 +421,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             '"P7": ("P0-SPEC", "P4-OUTLINE", "P5-UNIT-*"),',
             '"P7": ("P5-UNIT-*",),',
         )
-        self.assertTrue(any("P7": ("P0-SPEC", "P4-OUTLINE", "P5-UNIT-*") in error for error in self.errors()))
+        self.assertTrue(any('P7\": (\"P0-SPEC\", \"P4-OUTLINE\", \"P5-UNIT-*\")' in error for error in self.errors()))
 
 
 if __name__ == "__main__":
