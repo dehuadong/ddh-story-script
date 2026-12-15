@@ -43,3 +43,7 @@ jobs:
       - name: Run validator negative regression tests
         working-directory: .
         run: python scripts/test_validate_skill.py
+
+      - name: Run D06 test-only screenplay fixture checks
+        working-directory: .
+        run: python scripts/test_d06_fixtures.py
