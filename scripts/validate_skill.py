@@ -746,6 +746,7 @@ def validate(skill_root: Path) -> list[str]:
             "用户要求“定稿验收、是否符合委托/总纲/单元大纲、连续性/可行性/完整交付验收、列出不符合项或给出验收结论”时，必须完整读取",
             "只有“通过”可交 Finalize",
             "P7 通过不等于作者批准",
+            "`FINALIZE-TARGET` 与唯一 P6-SCRIPT 产物的路径/版本/范围完全一致且其状态为 `APPROVED`",
             "缺少任一条件不得标记 FINAL",
             "Finalize 只核对交接条件",
         ):
