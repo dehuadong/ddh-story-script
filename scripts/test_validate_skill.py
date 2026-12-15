@@ -76,7 +76,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
     def test_missing_p7_independent_review_boundary_is_detected(self) -> None:
         self.edit(
-            "references/P7-审稿修订.md",
+            "references/P7-剧本验收.md",
             "P6-V-READ 是作者交稿前自检，不能替代 P7 独立验收。",
             "P6-V-READ 可以替代 P7 独立验收。",
         )
@@ -109,14 +109,14 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertIn("P7 默认只读", text)
 
     def test_p7_does_not_reintroduce_creative_quality_review(self) -> None:
-        text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
+        text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
         self.assertIn("不负责评价剧本艺术表达优劣", text)
         self.assertIn("纯粹审美偏好或“可以更精彩”等建议不作为验收不符合项", text)
         self.assertNotIn("故事与戏剧质量：", text)
         self.assertNotIn("用户授权修订后，限定修改范围，修改剧本本身", text)
 
     def test_p7_review_method_does_not_edit_script(self) -> None:
-        text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
+        text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
         self.assertIn("P7 只核对当前明确版本与外部批准依据之间是否符合", text)
         self.assertIn("不负责评价剧本艺术表达优劣", text)
         self.assertIn("P7 只报告问题及验收结论，不直接改写剧本", text)
@@ -233,7 +233,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
 
     def test_p7_freezes_version_scope_and_approved_acceptance_baseline(self) -> None:
-        text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
+        text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
         for phrase in (
             "稿件的唯一产物 ID、版本标识",
             "验收范围",
@@ -244,7 +244,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             self.assertIn(phrase, text)
 
     def test_p7_findings_require_body_and_approved_basis_evidence(self) -> None:
-        text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
+        text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
         for phrase in (
             "正文与批准依据不一致",
             "批准依据自身冲突/缺项",
@@ -259,7 +259,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             self.assertIn(phrase, text)
 
     def test_p7_conditional_or_failed_acceptance_cannot_enter_finalize(self) -> None:
-        text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
+        text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
         self.assertIn("只有“通过”结论可以交接至 Finalize", text)
         self.assertIn("均须先关闭阻断项", text)
         self.assertIn("P7 通过也不等于作者批准定稿", text)
@@ -298,7 +298,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
     def test_validator_rejects_missing_p7_finalize_gate(self) -> None:
         self.edit(
-            "references/P7-审稿修订.md",
+            "references/P7-剧本验收.md",
             "只有“通过”结论可以交接至 Finalize",
             "所有验收结论均可交接至 Finalize",
         )
