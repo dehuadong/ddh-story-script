@@ -720,11 +720,23 @@ def validate(skill_root: Path) -> list[str]:
     p7_file = skill_root / "references" / "P7-审稿修订.md"
     if p7_file.is_file():
         p7_text = p7_file.read_text(encoding="utf-8-sig")
-        for required_rule in ("当前批准版 `P5-UNIT-{UNIT_ID}`", "核对事件是否落实", "因果顺序", "人物是否有鲜明、连贯的欲望与反应", "对白是否像人物在具体处境中的交流", "总体判断注明细纲符合性结论"):
+        for required_rule in (
+            "委托",
+            "已批准故事总纲",
+            "对应单元大纲",
+            "事实与连续性一致性",
+            "可行性",
+            "完整交付",
+            "通过、附条件通过/待补证、不通过",
+            "唯一被验收版本",
+            "P7 只报告问题及验收结论，不直接改写剧本",
+        ):
             if required_rule not in p7_text:
-                errors.append(f"P7 review is missing its independent outline-compliance rule: {required_rule}.")
+                errors.append(f"P7 final-acceptance contract is missing: {required_rule}.")
         if "P6-V-READ 是作者交稿前自检，不能替代本阶段独立审查" not in p7_text:
             errors.append("P7 must preserve the independent-review boundary from P6-V-READ.")
+        if "不评价剧本艺术表达优劣" not in p7_text:
+            errors.append("P7 must not duplicate P6 creative-quality review.");
         if "P5-UNIT-*" not in project_contracts.APPROVED_INPUTS.get("P7", ()):
             errors.append("Project-time P7 validation must require an approved P5 unit outline.")
 
