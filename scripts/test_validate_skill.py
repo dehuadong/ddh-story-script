@@ -107,6 +107,13 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertIn("P7 是独立定稿验收", text)
         self.assertIn("P7 默认只读", text)
 
+    def test_p7_does_not_reintroduce_creative_quality_review(self) -> None:
+        text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
+        self.assertIn("不负责评价剧本艺术表达优劣", text)
+        self.assertIn("纯粹审美偏好或“可以更精彩”等建议不作为验收不符合项", text)
+        self.assertNotIn("故事与戏剧质量：", text)
+        self.assertNotIn("用户授权修订后，限定修改范围，修改剧本本身", text)
+
     def test_p7_review_method_does_not_edit_script(self) -> None:
         text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
         self.assertIn("P7 只核对当前明确版本与外部批准依据之间是否符合", text)
