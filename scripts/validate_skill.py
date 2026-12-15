@@ -679,9 +679,28 @@ def validate(skill_root: Path) -> list[str]:
             "真实通读整场/全文", "回看适用方法", "关键正文证据",
             "文本估算", "真实演员朗读/排演", "P7 独立审查",
             "Finalize 定稿", "已知高影响问题尚未处理",
+            "创作质量审查、意见处置与复核/回归",
+            "综合创作质量评价",
+            "冻结被审查稿件的唯一版本",
+            "多专业视角是同一审查主体",
+            "接受：", "部分接受：", "不采纳：", "待作者决定：",
+            "原问题是否由新正文证据实际关闭",
+            "未受影响正文是否保持不变",
+            "未完整读取不得宣称全稿审查或综合评价",
+            "成立/基本成立但有局部问题/存在实质问题/未评价",
+            "P6-V-READ 的任何作者自检、创作质量审查或综合评价均不构成 P7 独立定稿验收",
         ):
             if self_check_rule not in p6_text:
-                errors.append(f"P6-V-READ is missing its author self-check requirement: {self_check_rule}.")
+                errors.append(f"P6-V-READ is missing its creative-quality review/evaluation contract: {self_check_rule}.")
+        for review_route in (
+            "用户要求作者自检/通读、创作质量审查、多专业方法审查、审查意见处置、授权修订后复核/回归或综合创作质量评价时，必须完整读取",
+            "意见接受不等于修改授权",
+            "模型按多专业方法分别分析，不得宣称是多个真实独立审稿人",
+            "未完整读取时明确限定为局部/抽样评价",
+            "独立定稿验收转 P7",
+        ):
+            if review_route not in skill_text:
+                errors.append(f"SKILL.md is missing the P6-V-READ task route: {review_route}.")
         for controller_route in (
             "用户只要求诊断时仅交付证据与修复方向、不改稿",
             "仅授权格式整理时不得改写台词或情节",

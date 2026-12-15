@@ -164,5 +164,72 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertTrue(any("must not introduce a duplicate state system" in e for e in self.errors()))
 
 
+    def test_p6_v_read_defines_evidence_based_creative_quality_review(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        for phrase in (
+            "冻结被审查稿件的唯一版本",
+            "正文证据",
+            "对应专业方法",
+            "问题表现",
+            "根因",
+            "严重程度",
+            "多专业视角是同一审查主体",
+            "不得虚构独立岗位人员",
+            "未完整读取不得宣称全稿审查或综合评价",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_p6_v_read_opinion_disposition_does_not_grant_edit_authority(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        for phrase in ("接受：", "部分接受：", "不采纳：", "待作者决定：", "意见处置不是改稿授权"):
+            self.assertIn(phrase, text)
+        self.assertIn("只有另行明确授权修改范围后才进入正文修改", text)
+
+    def test_p6_v_read_revision_regression_checks_original_and_side_effects(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        for phrase in (
+            "原问题是否由新正文证据实际关闭",
+            "是否引入新的戏剧、人物、因果、信息、行动、对白或连续性问题",
+            "未受影响正文是否保持不变",
+            "恢复原始任务范围",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_p6_v_read_comprehensive_evaluation_is_scoped_and_evidence_based(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        for method in ("M1：", "M2：", "M3：", "M4：", "M5：", "M6：", "M7："):
+            self.assertIn(method, text)
+        self.assertIn("成立/基本成立但有局部问题/存在实质问题/未评价", text)
+        self.assertIn("不得据此宣称委托/总纲/单元大纲一致性", text)
+
+    def test_skill_routes_review_disposition_regression_and_evaluation_to_v_read(self) -> None:
+        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        for phrase in (
+            "P6-V-READ 必读路由",
+            "用户要求作者自检/通读、创作质量审查、多专业方法审查、审查意见处置、授权修订后复核/回归或综合创作质量评价时，必须完整读取",
+            "意见接受不等于修改授权",
+            "模型按多专业方法分别分析，不得宣称是多个真实独立审稿人",
+            "未完整读取时明确限定为局部/抽样评价",
+            "独立定稿验收转 P7",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_validator_rejects_missing_p6_v_read_quality_review_contract(self) -> None:
+        self.edit(
+            "references/P6-剧本创作.md",
+            "多专业视角是同一审查主体按不同专业方法进行的结构化分析",
+            "多专业视角是多个真实独立审查主体",
+        )
+        self.assertTrue(any("多专业视角是同一审查主体" in e for e in self.errors()))
+
+    def test_validator_rejects_missing_v_read_controller_route(self) -> None:
+        self.edit(
+            "SKILL.md",
+            "意见接受不等于修改授权",
+            "意见接受自动授权改稿",
+        )
+        self.assertTrue(any("P6-V-READ task route" in e for e in self.errors()))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
