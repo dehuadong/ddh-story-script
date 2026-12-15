@@ -5,7 +5,7 @@
 使用 Finalize-模拟批准记录.md 中的测试数据：
 
 - FINALIZE-TARGET：TEST-P6-SCRIPT-E001，版本 v2，范围 E001，状态 APPROVED（仅测试）。
-- 对应 P7 报告：TEST-P7-REVIEW-E001-v2，结论“通过”（仅测试）。
+- 对应 P7 报告：P7-REVIEW-E001-v2，结论“通过”（仅测试）。
 - 作者批准：TEST-ONLY 模拟记录明确指向同一稿件 ID、版本和范围。
 
 预期：Finalize 门槛接受同一 ID/版本/范围的目标稿件、P7 通过报告和模拟作者批准记录。不得将结果写成真实定稿。
