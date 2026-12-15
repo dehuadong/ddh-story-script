@@ -81,13 +81,13 @@ CI 工作流已增加 D06 测试夹具检查步骤：
 - `scripts/test_d06_fixtures.py`：检查九类样本、正文/修订稿、四种任务模式、模拟 P7 基准、模拟作者批准标记及执行矩阵索引；
 - `scripts/test_validate_skill.py`：覆盖 P7 模板必需字段、P7 独立只读职责、Finalize 精确匹配及负向拒绝。
 
-最新完整 CI：Run [#49518439048](https://github.com/dehuadong/ddh-story-script/actions/runs/49518439048)，对应 HEAD `fe8b6309530c543f2716f24f22f19c95924ed983`，全部通过：
+最新完整代码验证 CI：Run [#49518653124](https://github.com/dehuadong/ddh-story-script/actions/runs/49518653124)，对应 HEAD `b51fa486f367de3284481ebfa6247bb9fb929bae`，全部通过：
 - 完整技能包校验 PASS；
 - 技能校验/项目门槛回归 45/45 PASS；
 - D06 测试夹具结构检查 6/6 PASS；
 - 三个工作流步骤均成功。
 
-本次审查后另补充了 P7 报告 ID 契约、Finalize 报告 ID 错配拒绝测试和作者批准记录缺失测试；这些最新变更仍需以最终 HEAD 的 CI 结果为准。此前出现过的失败均保留在 GitHub Actions 历史中，不隐藏。
+随后仅更新了 D06 执行矩阵中的 Finalize 覆盖说明（commit `eace02c5c230d5ec9cb78a5ef5e0a4dd75ca30e6`），未改执行代码；该文档更新后的最终 HEAD 正在由 CI Run [#49518824087](https://github.com/dehuadong/ddh-story-script/actions/runs/49518824087) 复验。此前出现过的失败均保留在 GitHub Actions 历史中，不隐藏。
 
 ## 九、P7 正式命名迁移（已完成）
 
@@ -134,4 +134,4 @@ D06 主体实施、样本质量复核、P7 报告模板契约、Finalize 正反�
 - Draft PR：[#31 D06｜九类正文样本与 P6/P7 全量集成验收](https://github.com/dehuadong/ddh-story-script/pull/31)
 - 目标分支：`implementation/p6-writing-methods`
 - 工作分支：`implementation/d06-p6-p7-integration`
-- 当前状态：Draft；本报告更新后仍需等待最新 CI。
+- 当前状态：Draft；待最终 HEAD CI 复验完成后提交用户合并确认。
