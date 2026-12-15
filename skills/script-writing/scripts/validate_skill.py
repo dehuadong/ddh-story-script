@@ -40,6 +40,7 @@ REQUIRED_REFERENCES = (
     "scene-dramaturgy.md",
     "character-conflict.md",
     "narrative-emotion.md",
+    "action-performance.md",
 )
 INPUT_CONTRACTS = {
     "P0-立项与素材.md": ("CHAT-REQUEST", "PROJECT-INDEX", "P0-SOURCES", "SRC-{SOURCE_ID}"),
@@ -488,6 +489,39 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append(f"{peer_name} must obligatorily call the complete P6-M3 resource for narrative/emotion collaboration.")
         if re.findall(r"(?m)^### `P6-M3`｜([^\n]+)$", p6_text) != ["叙事、信息与情感"]:
             errors.append("P6-M3 must have one common narrative/emotion heading, not a medium/episode branch.")
+        # I04: four delivered groups plus the five scoped submethods. The
+        # still-unmigrated L05-L07 constraints belong to the phase, not a parallel
+        # optional summary of the delivered professional resource.
+        action_resource = skill_root / "references" / "action-performance.md"
+        action_markers = tuple(
+            marker for group, count in ((1, 0), (2, 0), (3, 2), (4, 3))
+            for marker in (f"P6-M4-L{group:02d}",) + tuple(
+                f"P6-M4-L{group:02d}-L{number:02d}" for number in range(1, count + 1)
+            )
+        )
+        if not re.search(r"必须完整阅读\[戏剧行动与可表演场面\]\(action-performance\.md\)", p6_text):
+            errors.append("P6 must obligatorily route action/performance tasks to the delivered P6-M4 resource.")
+        if not re.search(r"必须完整读取 \[references/action-performance\.md\]\(references/action-performance\.md\)", skill_text):
+            errors.append("SKILL.md must obligatorily link the delivered P6-M4 resource.")
+        if action_resource.is_file():
+            action_text = action_resource.read_text(encoding="utf-8-sig")
+            found = re.findall(r"(?m)^#{2,3} (P6-M4-L[0-9]+(?:-L[0-9]+)?)｜", action_text)
+            if tuple(found) != action_markers:
+                errors.append("P6-M4 resource must have exactly four delivered groups and five unique scoped method headings in order.")
+            if len(re.findall(r"(?m)^## P6-M4-L[0-9]+｜", action_text)) != 4 or len(re.findall(r"(?m)^### P6-M4-L[0-9]+-L[0-9]+｜", action_text)) != 5:
+                errors.append("P6-M4 group/method heading levels must match their scoped IDs.")
+            for marker in action_markers:
+                if f"`{marker}` |" not in p6_text:
+                    errors.append(f"P6-M4 route is missing method marker: {marker}.")
+        if "P6-M4-L01" not in skill_text or "P6-M4-L04" not in skill_text:
+            errors.append("SKILL.md must identify the delivered P6-M4 method range.")
+        for peer_name, peer_resource in (("P6-M1", scene_resource), ("P6-M2", character_resource), ("P6-M3", narrative_resource)):
+            if peer_resource.is_file() and not re.search(r"必须完整阅读\[戏剧行动与可表演场面\]\(action-performance\.md\)", peer_resource.read_text(encoding="utf-8-sig")):
+                errors.append(f"{peer_name} must obligatorily call the P6-M4 resource for action/performance collaboration.")
+        if not all(rule in p6_text for rule in ("现行配套约束", "空间与道具连续", "关键道具的初始位置、持有人、交接/使用过程及最终状态应可追溯", "只展开承担因果、人物、冲突、信息/情绪理解或连续性功能的动作")):
+            errors.append("P6-M4 must preserve unmigrated space/prop and audiovisual selection constraints.")
+        if re.search(r"(?m)^\| ?`P6-M4-L0[5-7](?:-L[0-9]+)?` ?\|", p6_text):
+            errors.append("P6-M4 must not route unimplemented I05 methods as delivered.")
         if "templates/剧本正文.md" not in p6_text:
             errors.append("P6产物契约 must identify the screenplay-body template.")
         if "[剧本格式规范](剧本格式规范.md)" not in p6_text:
