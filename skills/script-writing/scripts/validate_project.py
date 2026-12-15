@@ -372,6 +372,9 @@ def check_finalize_gate(root: Path, registry: dict[str, Artifact], errors: list[
     if not target.version or not target.scope or not resolve_artifact(root, target):
         errors.append("FINALIZE-TARGET 必须登记可定位路径、明确版本和明确范围。")
         return target, None, None
+    if status(target) != "APPROVED":
+        errors.append("FINALIZE-TARGET 只有在作者明确批准该目标版本后才能标记 APPROVED 并进入 Finalize。")
+        return target, None, None
 
     scripts = [
         item for item in row_matches(registry, "P6-SCRIPT-*")
