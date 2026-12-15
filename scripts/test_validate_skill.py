@@ -81,6 +81,46 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         )
         self.assertTrue(any("P7 must preserve the independent-review boundary" in e for e in self.errors()))
 
+    def test_p6_task_modes_and_direct_entry_are_explicit(self) -> None:
+        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        for phrase in (
+            "完整剧本创作与创作质量闭环",
+            "只读诊断",
+            "意见处置",
+            "修订复核/回归",
+            "综合创作质量评价",
+            "不要求每个任务都执行全部环节",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_p7_is_read_only_final_acceptance_not_script_revision(self) -> None:
+        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        row = next(line for line in text.splitlines() if line.startswith("| P7 |"))
+        self.assertIn("独立只读定稿验收", row)
+        self.assertIn("不创作、不润色、不重构、不修订", row)
+        self.assertNotIn("授权后更新 P6-SCRIPT", row)
+
+    def test_p6_stage_page_separates_creation_quality_from_p7_acceptance(self) -> None:
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        self.assertIn("P6 不是单向“写初稿”步骤", text)
+        self.assertIn("P6 的审查属于创作质量判断与改善", text)
+        self.assertIn("P7 是独立定稿验收", text)
+        self.assertIn("P7 默认只读", text)
+
+    def test_p7_does_not_reintroduce_creative_quality_review(self) -> None:
+        text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
+        self.assertIn("不负责评价剧本艺术表达优劣", text)
+        self.assertIn("纯粹审美偏好或“可以更精彩”等建议不作为验收不符合项", text)
+        self.assertNotIn("故事与戏剧质量：", text)
+        self.assertNotIn("用户授权修订后，限定修改范围，修改剧本本身", text)
+
+    def test_p7_review_method_does_not_edit_script(self) -> None:
+        text = (self.skill_root / "references" / "P7-审稿修订.md").read_text(encoding="utf-8")
+        self.assertIn("P7 只核对当前明确版本与外部批准依据之间是否符合", text)
+        self.assertIn("不负责评价剧本艺术表达优劣", text)
+        self.assertIn("P7 只报告问题及验收结论，不直接改写剧本", text)
+        self.assertNotIn("用户授权修订后，限定修改范围，修改剧本本身", text)
+
     def test_duplicate_project_ledger_prohibition_is_detected(self) -> None:
         path = self.skill_root / "SKILL.md"
         text = path.read_text(encoding="utf-8")
