@@ -64,8 +64,12 @@
 - 负向覆盖：P7 非通过、目标版本不匹配、目标未批准、P7 必需批准基准缺失、Finalize 清单字段不匹配。
 - 正向覆盖：同一目标稿件的 P7 通过报告与作者批准记录满足接口契约。
 
-当前回归测试方法数：39（以最终 CI 实际运行结果为准）。
+最终回归测试：41/41 通过。
 
 ## 最终验收状态
 
-待 PR CI 对最新 HEAD 执行根目录完整技能包校验及全部回归测试。CI 全绿后补入实际 Run、最终 HEAD、测试通过数和 PR 链接；在用户第二次确认前不合并。
+最终 PR HEAD：`bc6c227de94fbceadfc16a3ff5f0f7920825a7b6`。
+
+GitHub Actions Run [#49510260936](https://github.com/dehuadong/ddh-story-script/actions/runs/49510260936)：SUCCESS；根目录完整技能包校验通过，41/41 回归测试通过。
+
+独立 PR：[ #30 D05｜P7 独立定稿验收与 Finalize 接口](https://github.com/dehuadong/ddh-story-script/pull/30)。等待用户第二次确认合并；未合并 main。
