@@ -615,7 +615,9 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append(f"P6-M6/M7 or P6-V-READ is missing required substantive rule: {required_rule}.")
         for route_term in (
             "涉及叙事时间呈现", "涉及有效信息密度", "涉及共享表演节拍",
-            "涉及任何场际/跨单元事实状态", "定向修订完成后必须执行 `P6-M7-L03` 回归",
+            "涉及时间、空间、人物、信息、关系、道具/证据、世界规则、情节/事件或版本状态核验",
+            "涉及权威台账、场际结果、前后场承接、人物知情/秘密/承诺/称呼/情绪及跨单元事实回查",
+            "定向修订完成后必须执行 `P6-M7-L03` 修订影响分析与回归",
             "完整创作与定向修订均须按适用范围执行 `P6-V-READ`",
         ):
             if route_term not in p6_text:
