@@ -638,6 +638,63 @@ def validate(skill_root: Path) -> list[str]:
             if forbidden in p6_text or forbidden in skill_text:
                 errors.append(f"P6 must not introduce a duplicate state system or invented timing default: {forbidden}.")
 
+        # I09 integration contract: all five complete P6 professional resources
+        # must remain reachable from both the stage method and the skill controller.
+        professional_resources = (
+            ("P6-M1", "scene-dramaturgy.md", "场景戏剧化与逐场创作"),
+            ("P6-M2", "character-conflict.md", "人物、关系与戏剧冲突"),
+            ("P6-M3", "narrative-emotion.md", "叙事、信息与情感"),
+            ("P6-M4", "action-performance.md", "戏剧行动与可表演场面"),
+            ("P6-M5", "dialogue-writing.md", "对白与人物语言创作"),
+        )
+        for module, filename, title in professional_resources:
+            resource_path = skill_root / "references" / filename
+            if not resource_path.is_file():
+                errors.append(f"Missing complete P6 professional resource for {module}: references/{filename}.")
+                continue
+            resource_text = resource_path.read_text(encoding="utf-8-sig")
+            if not re.search(rf"(?m)^# {re.escape(module)}｜{re.escape(title)}$", resource_text):
+                errors.append(f"{filename} must identify its single authoritative {module} resource heading.")
+            if p6_text.count(f"]({filename})") == 0:
+                errors.append(f"P6 stage method must link the complete {module} resource: {filename}.")
+            if skill_text.count(f"references/{filename})") == 0:
+                errors.append(f"SKILL.md must link the complete {module} resource: {filename}.")
+            if module not in skill_text:
+                errors.append(f"SKILL.md controller route is missing {module}.")
+        for marker in ("P6-M6-L01", "P6-M6-L02", "P6-M6-L03", "P6-M7-L01", "P6-M7-L02", "P6-M7-L03"):
+            if len(re.findall(rf"(?<![A-Z0-9-]){re.escape(marker)}(?![A-Z0-9-])", p6_text)) < 2:
+                errors.append(f"P6 stage method must define and route {marker}.")
+            if marker not in skill_text:
+                errors.append(f"SKILL.md controller route is missing {marker}.")
+        self_check_heading = "### `P6-V-READ`｜作者通读、自检与交稿符合性"
+        if p6_text.count(self_check_heading) != 1:
+            errors.append("P6 must define exactly one P6-V-READ author self-check section.")
+        for self_check_rule in (
+            "真实通读整场/全文", "回看适用方法", "关键正文证据",
+            "文本估算", "真实演员朗读/排演", "P7 独立审查",
+            "Finalize 定稿", "已知高影响问题尚未处理",
+        ):
+            if self_check_rule not in p6_text:
+                errors.append(f"P6-V-READ is missing its author self-check requirement: {self_check_rule}.")
+        for controller_route in (
+            "用户只要求诊断时仅交付证据与修复方向、不改稿",
+            "仅授权格式整理时不得改写台词或情节",
+            "定向任务读取目标方法及受影响的完整方法",
+            "执行整场/关联回归并恢复原任务",
+            "返回最早负责阶段",
+        ):
+            if controller_route not in skill_text:
+                errors.append(f"SKILL.md P6 natural-language routing is missing: {controller_route}.")
+        for required_route in (
+            "必须完整阅读[场景戏剧化与逐场创作](scene-dramaturgy.md)",
+            "必须完整阅读[人物、关系与戏剧冲突](character-conflict.md)",
+            "必须完整阅读[叙事、信息与情感](narrative-emotion.md)",
+            "必须完整阅读[戏剧行动与可表演场面](action-performance.md)",
+            "必须完整阅读 [对白与人物语言创作](dialogue-writing.md)",
+        ):
+            if required_route not in p6_text:
+                errors.append(f"P6 stage method is missing mandatory complete-resource route: {required_route}.")
+
         if "templates/剧本正文.md" not in p6_text:
             errors.append("P6产物契约 must identify the screenplay-body template.")
         if "[剧本格式规范](剧本格式规范.md)" not in p6_text:
@@ -664,6 +721,8 @@ def validate(skill_root: Path) -> list[str]:
         for required_rule in ("当前批准版 `P5-UNIT-{UNIT_ID}`", "核对事件是否落实", "因果顺序", "人物是否有鲜明、连贯的欲望与反应", "对白是否像人物在具体处境中的交流", "总体判断注明细纲符合性结论"):
             if required_rule not in p7_text:
                 errors.append(f"P7 review is missing its independent outline-compliance rule: {required_rule}.")
+        if "P6-V-READ 是作者交稿前自检，不能替代本阶段独立审查" not in p7_text:
+            errors.append("P7 must preserve the independent-review boundary from P6-V-READ.")
         if "P5-UNIT-*" not in project_contracts.APPROVED_INPUTS.get("P7", ()):
             errors.append("Project-time P7 validation must require an approved P5 unit outline.")
 
