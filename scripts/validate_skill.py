@@ -666,7 +666,7 @@ def validate(skill_root: Path) -> list[str]:
         task_entry_end = p6_text.find("\n## P6-M｜写作方法", task_entry_start)
         task_entry_text = p6_text[task_entry_start:task_entry_end] if task_entry_start >= 0 and task_entry_end > task_entry_start else ""
         task_routes = {
-            "P6-L-WRITE": ("必读条件", "P6-M1-L05"),
+            "P6-L-WRITE": ("P6-M1-L05",),
             "P6-L-DIAGNOSE": ("默认只读", "定位证据", "修复方向"),
             "P6-L-REVISE": ("授权", "回归"),
             "P6-L-POLISH": ("精修", "P6-M5-L06"),
@@ -674,6 +674,20 @@ def validate(skill_root: Path) -> list[str]:
             "P6-L-REVIEW": ("P6-V-READ", "正文证据"),
             "P6-L-RECHECK": ("P6-V-READ", "P6-M7-L03"),
             "P6-L-DELIVERY": ("P6-V-READ", "P6-V-MACHINE"),
+        }
+        writing_resources = {
+            "scene-dramaturgy.md", "character-conflict.md", "narrative-emotion.md",
+            "action-performance.md", "dialogue-writing.md",
+        }
+        task_resource_links = {
+            "P6-L-WRITE": writing_resources | {"../templates/剧本正文.md"},
+            "P6-L-DIAGNOSE": writing_resources,
+            "P6-L-REVISE": writing_resources,
+            "P6-L-POLISH": {"action-performance.md", "dialogue-writing.md"},
+            "P6-L-CONTINUITY": {"剧本格式规范.md"},
+            "P6-L-REVIEW": {"#创作质量审查与独立首审"},
+            "P6-L-RECHECK": {"#审查意见处置与修订复审"},
+            "P6-L-DELIVERY": {"剧本格式规范.md", "P7-剧本验收.md"},
         }
         for task_id, required_terms in task_routes.items():
             rows = [line for line in task_entry_text.splitlines() if line.startswith(f"| `{task_id}` |")]
@@ -683,6 +697,13 @@ def validate(skill_root: Path) -> list[str]:
             if not task_row:
                 errors.append(f"P6 stage page is missing task entry: {task_id}.")
                 continue
+            cells = table_cells(task_row)
+            if len(cells) != 4:
+                errors.append(f"P6 stage task {task_id} must have a dedicated resource column.")
+                continue
+            links = {match.group("target") for match in MARKDOWN_LINK.finditer(cells[2])}
+            for target in sorted(task_resource_links[task_id] - links):
+                errors.append(f"P6 stage task {task_id} is missing a resource link: {target}.")
             for required_term in required_terms:
                 if required_term not in task_row:
                     errors.append(f"P6 stage task route {task_id} is missing: {required_term}.")
