@@ -457,9 +457,22 @@ def validate(skill_root: Path) -> list[str]:
             "P6-L-CONTINUITY", "P6-L-REVIEW", "P6-L-RECHECK", "P6-L-DELIVERY",
         )
         controller_start = skill_text.find("## P6 阶段入口")
-        controller_end = skill_text.find("\n## P7/Finalize", controller_start)
+        compact_controller = controller_start >= 0
+        if controller_start < 0:
+            # Transitional compatibility: before D09-01 merges, the current
+            # controller still uses the former detailed P6 section heading.
+            controller_start = skill_text.find("## P6 任务入口与纵向创作闭环")
+        controller_end_candidates = [
+            position for position in (
+                skill_text.find("\\n## P7/Finalize", controller_start),
+                skill_text.find("\\n### P7/Finalize 必读路由", controller_start),
+                skill_text.find("\\n## 纵向阶段 × 横向产物总控", controller_start),
+            )
+            if position > controller_start
+        ] if controller_start >= 0 else []
+        controller_end = min(controller_end_candidates) if controller_end_candidates else -1
         controller_text = skill_text[controller_start:controller_end] if controller_start >= 0 and controller_end > controller_start else ""
-        if "[P6-剧本创作.md](references/P6-剧本创作.md)" not in controller_text:
+        if compact_controller and "[P6-剧本创作.md](references/P6-剧本创作.md)" not in controller_text:
             errors.append("SKILL.md must link the authoritative P6 stage page.")
         for task_id in controller_task_ids:
             if controller_text.count(task_id) != 1:
