@@ -251,9 +251,9 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
     def test_p6_stage_page_separates_creation_quality_from_p7_acceptance(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
-        self.assertIn("完成正文创作、诊断、修订和创作质量闭环", text)
-        self.assertIn("P7 只读独立验收委托及批准依据的符合性", text)
-        self.assertIn("Finalize 办理作者批准、锁定和归档", text)
+        self.assertIn("P6 负责文学剧本正文及创作质量闭环", text)
+        self.assertIn("P7 对明确版本独立只读验收委托和批准依据的符合性", text)
+        self.assertIn("Finalize 办理作者明确批准后的版本锁定与归档", text)
 
     def test_p7_does_not_reintroduce_creative_quality_review(self) -> None:
         text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
