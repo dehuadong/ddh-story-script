@@ -475,7 +475,7 @@ def validate(skill_root: Path) -> list[str]:
         if compact_controller and "[P6-剧本创作.md](references/P6-剧本创作.md)" not in controller_text:
             errors.append("SKILL.md must link the authoritative P6 stage page.")
         for task_id in controller_task_ids:
-            if controller_text.count(task_id) != 1:
+            if controller_text.count(f"`{task_id}`") != 1:
                 errors.append(f"SKILL.md must index stable P6 task entry exactly once: {task_id}.")
         for marker in (
             "P6-M1", "P6-M2", "P6-M3", "P6-M4", "P6-M5", "P6-M6", "P6-M7",
@@ -728,7 +728,7 @@ def validate(skill_root: Path) -> list[str]:
             if legacy_anchor not in p6_text:
                 errors.append(f"P6 must preserve existing authoritative state/measurement contract: {legacy_anchor}.")
         for forbidden in ("新增连续性台账", "新增项目级状态字段", "默认对白语速"):
-            if forbidden in p6_text:
+            if forbidden in p6_text or forbidden in skill_text:
                 errors.append(f"P6 must not introduce a duplicate state system or invented timing default: {forbidden}.")
 
         # I09 integration contract: all five complete P6 professional resources
