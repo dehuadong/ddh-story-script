@@ -53,23 +53,6 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         text = text.replace(old_heading, compact_intro.rstrip(), 1)
         path.write_text(text, encoding="utf-8")
 
-    def prepare_p6_draft_final_artifact_map(self) -> None:
-        path = self.skill_root / "references" / "产物目录结构.md"
-        text = path.read_text(encoding="utf-8")
-        old_row = next(
-            (line for line in text.splitlines() if line.startswith("| P6 |")),
-            None,
-        )
-        if old_row is None:
-            self.fail("P6 artifact-map row is missing from the test fixture.")
-        new_row = (
-            "| P6 | 剧本正文 | 底稿：完整作品 "
-            "`P6-剧本创作/底稿/剧本正文.md`；按集/制作单元 "
-            "`P6-剧本创作/底稿/分集/E001-剧本.md`。Finalize 后同一产物路径迁移至对应 "
-            "`定稿/` 位置 | P6 archive path fixture |"
-        )
-        path.write_text(text.replace(old_row, new_row, 1), encoding="utf-8")
-
     def test_unmodified_skill_package_passes(self) -> None:
         self.assertEqual(self.errors(), [])
 
@@ -93,11 +76,9 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertNotIn("P6-V-READ 必读路由", controller)
 
     def test_p6_controller_paths_resolve_to_draft_and_final_archive_map(self) -> None:
-        self.prepare_p6_draft_final_artifact_map()
         self.assertEqual(self.errors(), [])
 
     def test_p6_archive_mapping_rejects_missing_draft_target(self) -> None:
-        self.prepare_p6_draft_final_artifact_map()
         self.edit(
             "references/产物目录结构.md",
             "`P6-剧本创作/底稿/分集/E001-剧本.md`",
@@ -106,7 +87,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertTrue(
             any(
                 "SKILL.md output path for P6 is not listed in the artifact map" in error
-                and "P6-剧本创作/分集/E001-剧本.md" in error
+                and "P6-剧本创作/底稿/分集/E001-剧本.md" in error
                 for error in self.errors()
             )
         )
@@ -271,7 +252,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
     def test_dialogue_resource_uses_stable_method_ids_not_implementation_batches(self) -> None:
         text = (self.skill_root / "references" / "dialogue-writing.md").read_text(encoding="utf-8")
-        self.assertIn("本资源 P6-M5-L01—L05 的完整方法", text)
+        self.assertIn("按本资源的具体方法标题定位根因", text)
         self.assertNotIn("I06", text)
         self.assertNotIn("I07", text)
 
@@ -294,7 +275,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
     def test_m6_only_checks_existing_draft_spec_and_timing(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
-        self.assertIn("M6 只核对已经写出的正文，不设计戏剧", text)
+        self.assertIn("`P6-M6` 只核对已经写出的正文，不设计戏剧", text)
         self.assertIn("P6-M6-L01", text)
         self.assertIn("正文体量与交付规格核对", text)
         self.assertIn("正文表演时长估算", text)

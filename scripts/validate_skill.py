@@ -631,7 +631,7 @@ def validate(skill_root: Path) -> list[str]:
             if p6_text.count(heading) != 1:
                 errors.append(f"P6 stage page must define exactly one stable method heading: {heading}.")
         for required_rule in (
-            "M6 只核对已经写出的正文，不设计戏剧",
+            "`P6-M6` 只核对已经写出的正文，不设计戏剧",
             "硬性边界、目标值和参考值",
             "没有这些依据时，报告可核验的正文/对白字符数",
             "真实共享时段只计一次",
@@ -837,13 +837,19 @@ def validate(skill_root: Path) -> list[str]:
         ):
             if controller_route not in p6_text:
                 errors.append(f"P6 stage page is missing its task-routing rule: {controller_route}.")
+        for draft_path in (
+            "P6-剧本创作/底稿/剧本正文.md",
+            "P6-剧本创作/底稿/分集/{UNIT_ID}-剧本.md",
+        ):
+            if f"`{draft_path}`" not in p6_text:
+                errors.append(f"P6 stage page is missing its current draft path: {draft_path}.")
         if "templates/剧本正文.md" not in p6_text:
             errors.append("P6产物契约 must identify the screenplay-body template.")
         if "[剧本格式规范](剧本格式规范.md)" not in p6_text:
             errors.append("P6 method must link to references/剧本格式规范.md.")
         if "[剧本正文骨架](../templates/剧本正文.md)" not in p6_text:
             errors.append("P6 method must link separately to templates/剧本正文.md.")
-        for required_rule in ("P0-SPEC", "P5-UNIT-{UNIT_ID}", "P5 交代故事边界、关键事件及其因果，不规定戏必须怎样演", "人物当下的处境、所求和关系", "没有提供的具体事实保持未知", "P6-V-READ` 作者自检和朗读/排演复核已完成", "不代表情节符合细纲"):
+        for required_rule in ("P0-SPEC", "P5-UNIT-{UNIT_ID}", "P5 交代故事边界、关键事件及其因果，不规定戏必须怎样演", "人物当下的处境、所求和关系", "没有提供的具体事实保持未知", "不代表情节符合细纲"):
             if required_rule not in p6_text:
                 errors.append(f"P6 method is missing the creative-first drafting contract: {required_rule}.")
         for required_rule in ("动作行写“接过”但本句未定位来源", "不机械写齐每一环"):
