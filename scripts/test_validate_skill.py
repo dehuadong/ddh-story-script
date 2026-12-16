@@ -350,24 +350,24 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
         for phrase in (
             "原问题是否由新正文证据实际关闭",
-            "是否引入新的戏剧、人物、因果、信息、行动、对白或连续性问题",
-            "未受影响正文是否保持不变",
+            "是否出现新的戏剧或连续性问题",
+            "未受影响正文保持不变",
             "恢复原始任务范围",
         ):
             self.assertIn(phrase, text)
 
     def test_p6_v_read_comprehensive_evaluation_is_scoped_and_evidence_based(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
-        for method in ("M1：", "M2：", "M3：", "M4：", "M5：", "M6：", "M7："):
-            self.assertIn(method, text)
+        self.assertIn("按实际通读范围与适用的专业方法", text)
+        self.assertIn("附正文证据", text)
         self.assertIn("成立/基本成立但有局部问题/存在实质问题/未评价", text)
         self.assertIn("不得据此宣称委托/总纲/单元大纲一致性", text)
 
-    def test_skill_routes_review_disposition_regression_and_evaluation_to_v_read(self) -> None:
+    def test_skill_separates_self_check_from_review_disposition_and_evaluation(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
         for phrase in (
             "### `P6-V-READ`｜作者通读、自检与交稿符合性",
-            "用户要求专业审查、质量诊断或综合评价时",
+            "用户明确要求时，按实际通读范围",
             "意见处置不是改稿授权",
             "多专业视角是同一审查主体",
             "未完整读取不得宣称全稿审查或综合评价",
@@ -375,22 +375,27 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         ):
             self.assertIn(phrase, text)
 
-    def test_validator_rejects_missing_p6_v_read_quality_review_contract(self) -> None:
+    def test_validator_rejects_missing_p6_independent_review_contract(self) -> None:
         self.edit(
             "references/P6-剧本创作.md",
-            "多专业视角是同一审查主体按不同专业方法进行的结构化分析",
+            "多专业视角是同一审查主体的结构化分析",
             "多专业视角是多个真实独立审查主体",
         )
         self.assertTrue(any("多专业视角是同一审查主体" in e for e in self.errors()))
 
-    def test_validator_rejects_missing_v_read_controller_route(self) -> None:
+    def test_validator_rejects_missing_review_disposition_authority_boundary(self) -> None:
         self.edit(
             "references/P6-剧本创作.md",
             "意见处置不是改稿授权",
             "意见处置自动授权改稿",
         )
-        self.assertTrue(any("P6-V-READ review contract: 意见处置不是改稿授权" in e for e in self.errors()))
+        self.assertTrue(any("creative review contract: 意见处置不是改稿授权" in e for e in self.errors()))
 
+
+    def test_validator_rejects_missing_initial_diagnosis_dimension(self) -> None:
+        self.edit("references/P6-剧本创作.md", "| 可执行性 |", "| 可读性 |")
+        self.assertTrue(any("initial diagnosis must route this dimension exactly once: 可执行性"
+                            in error for error in self.errors()))
 
     def test_p7_freezes_version_scope_and_approved_acceptance_baseline(self) -> None:
         text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
