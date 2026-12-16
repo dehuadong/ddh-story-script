@@ -670,8 +670,8 @@ def validate(skill_root: Path) -> list[str]:
             "P6-L-REVISE": ("授权", "回归"),
             "P6-L-POLISH": ("精修", "P6-M5-L06"),
             "P6-L-CONTINUITY": ("P6-M7-L01", "P6-M7-L02", "P6-M6-L01", "P6-M6-L02", "P6-M6-L03"),
-            "P6-L-REVIEW": ("P6-V-READ", "正文证据"),
-            "P6-L-RECHECK": ("P6-V-READ", "P6-M7-L03"),
+            "P6-L-REVIEW": ("实质修订后", "正文证据", "P6-L-RECHECK"),
+            "P6-L-RECHECK": ("新旧正文证据", "P6-M7-L03"),
             "P6-L-DELIVERY": ("P6-V-READ", "P6-V-MACHINE"),
         }
         writing_resources = {
@@ -684,8 +684,8 @@ def validate(skill_root: Path) -> list[str]:
             "P6-L-REVISE": writing_resources,
             "P6-L-POLISH": {"action-performance.md", "dialogue-writing.md"},
             "P6-L-CONTINUITY": {"剧本格式规范.md"},
-            "P6-L-REVIEW": {"#创作质量审查与独立首审"},
-            "P6-L-RECHECK": {"#审查意见处置与修订复审"},
+            "P6-L-REVIEW": {"#多视角独立审稿"},
+            "P6-L-RECHECK": {"#意见处置与修订复审"},
             "P6-L-DELIVERY": {"剧本格式规范.md", "P7-剧本验收.md"},
         }
         for task_id, required_terms in task_routes.items():
@@ -797,9 +797,18 @@ def validate(skill_root: Path) -> list[str]:
         ):
             if review_route not in p6_text:
                 errors.append(f"P6 stage page is missing the creative review contract: {review_route}.")
-        diagnostic_heading = "#### 九维初稿诊断"
+        for heading in ("### 多视角独立审稿", "### 意见处置与修订复审"):
+            if p6_text.splitlines().count(heading) != 1:
+                errors.append(f"P6 must define a standalone editorial task section: {heading}.")
+        review_start = p6_text.find("### 多视角独立审稿")
+        review_end = p6_text.find("\n### 意见处置与修订复审", review_start)
+        independent_review = p6_text[review_start:review_end] if 0 <= review_start < review_end else ""
+        for role in ("主编/故事编辑", "人物/对白编辑", "导演/表演视角", "连续性审稿", "目标观众视角"):
+            if not re.search(rf"(?m)^\d+\. \*\*{re.escape(role)}\*\*", independent_review):
+                errors.append(f"P6 independent editorial round is missing a reading perspective: {role}.")
+        diagnostic_heading = "### 九维初稿诊断"
         diagnostic_start = p6_text.find(diagnostic_heading)
-        diagnostic_end = p6_text.find("\n#### 创作质量审查与独立首审", diagnostic_start)
+        diagnostic_end = p6_text.find("\n### 多视角独立审稿", diagnostic_start)
         diagnostic_section = (
             p6_text[diagnostic_start:diagnostic_end]
             if 0 <= diagnostic_start < diagnostic_end else ""
