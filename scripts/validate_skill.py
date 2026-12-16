@@ -452,6 +452,18 @@ def validate(skill_root: Path) -> list[str]:
     p6_file = skill_root / "references" / "P6-剧本创作.md"
     if p6_file.is_file():
         p6_text = p6_file.read_text(encoding="utf-8-sig")
+        controller_task_ids = (
+            "P6-L-WRITE", "P6-L-DIAGNOSE", "P6-L-REVISE", "P6-L-POLISH",
+            "P6-L-CONTINUITY", "P6-L-REVIEW", "P6-L-RECHECK", "P6-L-DELIVERY",
+        )
+        controller_start = skill_text.find("## P6 阶段入口")
+        controller_end = skill_text.find("\n## P7/Finalize", controller_start)
+        controller_text = skill_text[controller_start:controller_end] if controller_start >= 0 and controller_end > controller_start else ""
+        if "[P6-剧本创作.md](references/P6-剧本创作.md)" not in controller_text:
+            errors.append("SKILL.md must link the authoritative P6 stage page.")
+        for task_id in controller_task_ids:
+            if controller_text.count(task_id) != 1:
+                errors.append(f"SKILL.md must index stable P6 task entry exactly once: {task_id}.")
         for marker in (
             "P6-M1", "P6-M2", "P6-M3", "P6-M4", "P6-M5", "P6-M6", "P6-M7",
             "P6-V-MACHINE", "P6-V-READ", "P6-V-HARD", "P6-V-METRIC",
@@ -466,7 +478,7 @@ def validate(skill_root: Path) -> list[str]:
         if not re.search(r"必须完整阅读\[场景戏剧化与逐场创作\]\(scene-dramaturgy\.md\)", p6_text):
             errors.append("P6 must obligatorily route scene writing to the complete P6-M1 resource.")
         if not re.search(r"必须完整阅读\[场景戏剧化与逐场创作\]\(scene-dramaturgy\.md\)", p6_text):
-            errors.append("SKILL.md must obligatorily link the complete P6-M1 resource.")
+            errors.append("P6 stage page must obligatorily link the complete P6-M1 resource.")
         if scene_resource.is_file():
             scene_text = scene_resource.read_text(encoding="utf-8-sig")
             found = re.findall(r"(?m)^## (P6-M1-L[0-9]+)｜", scene_text)
@@ -489,7 +501,7 @@ def validate(skill_root: Path) -> list[str]:
         if not re.search(r"必须完整阅读\[人物、关系与戏剧冲突\]\(character-conflict\.md\)", p6_text):
             errors.append("P6 must obligatorily route character/conflict tasks to the complete P6-M2 resource.")
         if not re.search(r"必须完整阅读\[人物、关系与戏剧冲突\]\(character-conflict\.md\)", p6_text):
-            errors.append("SKILL.md must obligatorily link the complete P6-M2 resource.")
+            errors.append("P6 stage page must obligatorily link the complete P6-M2 resource.")
         if character_resource.is_file():
             character_text = character_resource.read_text(encoding="utf-8-sig")
             found = re.findall(r"(?m)^#{2,3} (P6-M2-L[0-9]+(?:-L[0-9]+)?)｜", character_text)
@@ -518,7 +530,7 @@ def validate(skill_root: Path) -> list[str]:
         if not re.search(r"必须完整阅读\[叙事、信息与情感\]\(narrative-emotion\.md\)", p6_text):
             errors.append("P6 must obligatorily route narrative/emotion tasks to the complete P6-M3 resource.")
         if not re.search(r"必须完整阅读\[叙事、信息与情感\]\(narrative-emotion\.md\)", p6_text):
-            errors.append("SKILL.md must obligatorily link the complete P6-M3 resource.")
+            errors.append("P6 stage page must obligatorily link the complete P6-M3 resource.")
         if narrative_resource.is_file():
             narrative_text = narrative_resource.read_text(encoding="utf-8-sig")
             found = re.findall(r"(?m)^#{2,3} (P6-M3-L[0-9]+(?:-L[0-9]+)?)｜", narrative_text)
@@ -548,7 +560,7 @@ def validate(skill_root: Path) -> list[str]:
         if not re.search(r"必须完整阅读\[戏剧行动与可表演场面\]\(action-performance\.md\)", p6_text):
             errors.append("P6 must obligatorily route action/performance tasks to the complete P6-M4 resource.")
         if not re.search(r"必须完整阅读\[戏剧行动与可表演场面\]\(action-performance\.md\)", p6_text):
-            errors.append("SKILL.md must obligatorily link the complete P6-M4 resource.")
+            errors.append("P6 stage page must obligatorily link the complete P6-M4 resource.")
         if action_resource.is_file():
             action_text = action_resource.read_text(encoding="utf-8-sig")
             found = re.findall(r"(?m)^#{2,3} (P6-M4-L[0-9]+(?:-L[0-9]+)?)｜", action_text)
@@ -583,7 +595,7 @@ def validate(skill_root: Path) -> list[str]:
         if not re.search(r"必须完整阅读 \[对白与人物语言创作\]\(dialogue-writing\.md\)", p6_text):
             errors.append("P6 must obligatorily route dialogue and character-voice tasks to the complete P6-M5 resource.")
         if not re.search(r"必须完整阅读 \[对白与人物语言创作\]\(dialogue-writing\.md\)", p6_text):
-            errors.append("SKILL.md must obligatorily link the complete P6-M5 resource.")
+            errors.append("P6 stage page must obligatorily link the complete P6-M5 resource.")
         if dialogue_resource.is_file():
             dialogue_text = dialogue_resource.read_text(encoding="utf-8-sig")
             found = re.findall(r"(?m)^## (P6-M5-L[0-9]+)｜", dialogue_text)
