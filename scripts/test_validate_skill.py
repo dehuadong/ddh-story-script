@@ -35,6 +35,19 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             self.fail(f"Test fixture anchor not found in {relative_path}: {old}")
         path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
+    def prepare_compact_p6_controller(self) -> None:
+        path = self.skill_root / "SKILL.md"
+        text = path.read_text(encoding="utf-8")
+        old_heading = "## P6 任务入口与纵向创作闭环"
+        if old_heading not in text:
+            self.fail("Expected pre-D09 P6 controller heading in test fixture.")
+        compact_intro = (
+            "## P6 阶段入口\\n\\n"
+            "P6 任务契约与专业方法见 [references/P6-剧本创作.md](references/P6-剧本创作.md)。\\n\\n"
+        )
+        text = text.replace(old_heading, compact_intro.rstrip(), 1)
+        path.write_text(text, encoding="utf-8")
+
     def test_unmodified_skill_package_passes(self) -> None:
         self.assertEqual(self.errors(), [])
 
@@ -58,11 +71,13 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertNotIn("P6-V-READ 必读路由", controller)
 
     def test_p6_stage_page_link_accepts_current_display_text(self) -> None:
+        self.prepare_compact_p6_controller()
         text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("[references/P6-剧本创作.md](references/P6-剧本创作.md)", text)
         self.assertEqual(self.errors(), [])
 
     def test_validator_rejects_wrong_p6_stage_page_link_target(self) -> None:
+        self.prepare_compact_p6_controller()
         self.edit(
             "SKILL.md",
             "[references/P6-剧本创作.md](references/P6-剧本创作.md)",
@@ -71,6 +86,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertTrue(any("SKILL.md must link the authoritative P6 stage page" in e for e in self.errors()))
 
     def test_validator_rejects_missing_p6_stage_page_link(self) -> None:
+        self.prepare_compact_p6_controller()
         self.edit(
             "SKILL.md",
             "[references/P6-剧本创作.md](references/P6-剧本创作.md)",
