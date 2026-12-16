@@ -172,19 +172,30 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         )
         self.assertTrue(any("Broken Markdown link" in e for e in self.errors()))
 
+    def test_p6_task_resource_cannot_be_replaced_by_a_global_link(self) -> None:
+        self.edit(
+            "references/P6-剧本创作.md",
+            "对白精修读[对白写作](dialogue-writing.md)。",
+            "对白精修见下文。",
+        )
+        self.assertIn(
+            "P6 stage task P6-L-POLISH is missing a resource link: dialogue-writing.md.",
+            self.errors(),
+        )
+
     def test_missing_controller_route_is_detected(self) -> None:
         self.edit(
             "references/P6-剧本创作.md",
-            "事实/台账影响执行本页 `P6-M7-L03`",
-            "事实/台账影响执行本页",
+            "触发事实或承接影响时执行 `P6-M7-L03`",
+            "触发事实或承接影响时回归",
         )
         self.assertTrue(any("P6 stage task route P6-L-RECHECK is missing: P6-M7-L03" in e for e in self.errors()))
 
     def test_missing_diagnostic_only_boundary_is_detected(self) -> None:
         self.edit(
             "references/P6-剧本创作.md",
-            "输出定位证据、根因、影响和修复方向；默认只读",
-            "输出定位证据、根因、影响和修复方向；可修改",
+            "交定位证据、根因、影响与修复方向，默认只读",
+            "交定位证据、根因、影响与修复方向，可修改",
         )
         self.assertTrue(any("P6 stage task route P6-L-DIAGNOSE is missing: 默认只读" in e for e in self.errors()))
 
@@ -199,8 +210,8 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_p6_task_modes_and_direct_entry_are_explicit(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
         for phrase in (
-            "完整剧本创作与创作质量闭环",
-            "初稿诊断",
+            "创作质量闭环",
+            "`P6-L-DIAGNOSE`",
             "意见处置",
             "获授权修订后的复核/回归",
             "综合创作质量评价",
@@ -240,10 +251,9 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
     def test_p6_stage_page_separates_creation_quality_from_p7_acceptance(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
-        self.assertIn("P6 不是单向“写初稿”步骤", text)
-        self.assertIn("P6 的审查属于创作质量判断与改善", text)
-        self.assertIn("P7 是独立定稿验收", text)
-        self.assertIn("P7 默认只读", text)
+        self.assertIn("P6 负责文学剧本正文及创作质量闭环", text)
+        self.assertIn("P7 对明确版本独立只读验收委托和批准依据的符合性", text)
+        self.assertIn("Finalize 办理作者明确批准后的版本锁定与归档", text)
 
     def test_p7_does_not_reintroduce_creative_quality_review(self) -> None:
         text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
@@ -269,7 +279,18 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         stage = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
         resource = (self.skill_root / "references" / "action-performance.md").read_text(encoding="utf-8")
         self.assertIn("## P6-M4-L07｜视听行动取舍、专业协同精修与整场回查", resource)
-        self.assertIn("| `P6-M4-L07` | 视听行动取舍、专业协同精修与整场回查 |", stage)
+        self.assertIn("取舍与整场回查用 `P6-M4-L07-L01`、`P6-M4-L07-L02`", stage)
+
+    def test_professional_route_rejects_method_group_as_execution_target(self) -> None:
+        self.edit(
+            "references/P6-剧本创作.md",
+            "动机追溯用 `P6-M2-L01-L04`",
+            "动机追溯用 `P6-M2-L01`",
+        )
+        self.assertTrue(
+            any("must call an executable method from character-conflict.md: P6-M2-L01." in e
+                for e in self.errors())
+        )
 
     def test_m6_only_checks_existing_draft_spec_and_timing(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
