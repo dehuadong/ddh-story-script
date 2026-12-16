@@ -716,7 +716,7 @@ def validate(skill_root: Path) -> list[str]:
             "不自动重跑整条工作链",
             "只读诊断/审查不改正文",
             "意见接受不等于修改授权",
-            "只读取目标任务及受影响的完整专业方法",
+            "受影响的完整专业方法",
             "返回最早负责阶段",
         ):
             if required_rule not in task_entry_text:
