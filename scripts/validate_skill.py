@@ -464,9 +464,9 @@ def validate(skill_root: Path) -> list[str]:
             controller_start = skill_text.find("## P6 任务入口与纵向创作闭环")
         controller_end_candidates = [
             position for position in (
-                skill_text.find("\\n## P7/Finalize", controller_start),
-                skill_text.find("\\n### P7/Finalize 必读路由", controller_start),
-                skill_text.find("\\n## 纵向阶段 × 横向产物总控", controller_start),
+                skill_text.find("\n## P7/Finalize", controller_start),
+                skill_text.find("\n### P7/Finalize 必读路由", controller_start),
+                skill_text.find("\n## 纵向阶段 × 横向产物总控", controller_start),
             )
             if position > controller_start
         ] if controller_start >= 0 else []
