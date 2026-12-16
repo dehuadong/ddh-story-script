@@ -534,21 +534,20 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append("P6-M2 group/method heading levels must match their scoped IDs.")
         if scene_resource.is_file() and not re.search(r"必须完整阅读\[人物、关系与戏剧冲突\]\(character-conflict\.md\)", scene_text):
             errors.append("P6-M1 must obligatorily call the complete P6-M2 resource for character/conflict collaboration.")
-        # P6-M3: four scoped groups, thirteen individual methods, and actual
-        # mandatory routes from the stage, controller and both peer resources.
+        # P6-M3 keeps four method groups and one standalone density method.
         narrative_resource = skill_root / "references" / "narrative-emotion.md"
         narrative_markers = tuple(
             marker for group, count in ((1, 3), (2, 5), (3, 3), (4, 2))
             for marker in (f"P6-M3-L{group:02d}",) + tuple(
                 f"P6-M3-L{group:02d}-L{number:02d}" for number in range(1, count + 1)
             )
-        )
+        ) + ("P6-M3-L05",)
         if narrative_resource.is_file():
             narrative_text = narrative_resource.read_text(encoding="utf-8-sig")
             found = re.findall(r"(?m)^#{2,3} (P6-M3-L[0-9]+(?:-L[0-9]+)?)｜", narrative_text)
             if tuple(found) != narrative_markers:
-                errors.append("P6-M3 resource must have exactly four groups and thirteen unique scoped method headings in order.")
-            if len(re.findall(r"(?m)^## P6-M3-L[0-9]+｜", narrative_text)) != 4 or len(re.findall(r"(?m)^### P6-M3-L[0-9]+-L[0-9]+｜", narrative_text)) != 13:
+                errors.append("P6-M3 resource must preserve its four groups, thirteen scoped methods and standalone P6-M3-L05 heading in order.")
+            if len(re.findall(r"(?m)^## P6-M3-L[0-9]+｜", narrative_text)) != 5 or len(re.findall(r"(?m)^### P6-M3-L[0-9]+-L[0-9]+｜", narrative_text)) != 13:
                 errors.append("P6-M3 group/method heading levels must match their scoped IDs.")
         for peer_name, peer_resource in (("P6-M1", scene_resource), ("P6-M2", character_resource)):
             if peer_resource.is_file() and not re.search(r"必须完整阅读\[叙事、信息与情感\]\(narrative-emotion\.md\)", peer_resource.read_text(encoding="utf-8-sig")):
