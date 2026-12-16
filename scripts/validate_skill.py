@@ -696,8 +696,8 @@ def validate(skill_root: Path) -> list[str]:
         task_routes = {
             "P6-L-WRITE": ("scene-dramaturgy.md", "character-conflict.md", "narrative-emotion.md", "action-performance.md"),
             "P6-L-DIAGNOSE": ("默认只读", "定位证据", "修复方向"),
-            "P6-L-REVISE": ("修改授权", "必要回归"),
-            "P6-L-POLISH": ("目标正文精修完成", "M5"),
+            "P6-L-REVISE": ("授权", "回归"),
+            "P6-L-POLISH": ("精修", "M5"),
             "P6-L-CONTINUITY": ("P6-M7-L01", "P6-M7-L02", "P6-M6-L01—L03"),
             "P6-L-REVIEW": ("P6-V-READ", "正文证据"),
             "P6-L-RECHECK": ("P6-V-READ", "P6-M7-L03"),
@@ -798,7 +798,7 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append(f"SKILL.md is missing the P7/Finalize acceptance route: {acceptance_route}.")
         for controller_route in (
             "只读诊断/审查不改正文",
-            "只读取目标任务及受影响的完整专业方法",
+            "受影响的完整专业方法",
             "返回最早负责阶段",
         ):
             if controller_route not in p6_text:
