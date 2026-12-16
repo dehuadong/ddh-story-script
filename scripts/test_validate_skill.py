@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -686,6 +687,64 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             '"P7": ("P5-UNIT-*",),',
         )
         self.assertTrue(any('P7\": (\"P0-SPEC\", \"P4-OUTLINE\", \"P5-UNIT-*\")' in error for error in self.errors()))
+
+
+class ProjectReadinessTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.root = Path(self.temp_dir.name)
+
+    def inspect(self, index: str = "00-项目索引.md", registry: str | None = None):
+        return project_contracts.inspect_project(self.root, index, registry)
+
+    def test_status_cli_accepts_no_stage_on_an_empty_project(self) -> None:
+        result = subprocess.run(
+            [sys.executable, project_contracts.__file__, "--root", str(self.root), "--project-status"],
+            capture_output=True, encoding="utf-8", check=False,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("PROJECT_STATE=UNINITIALIZED\n"))
+        self.assertIn("先执行 P0", result.stdout)
+        self.assertEqual(list(self.root.iterdir()), [])
+        errors = project_contracts.validate(self.root, "P6", "entry", "00-项目索引.md", None, None)
+        self.assertEqual(errors, self.inspect().errors)
+
+    def test_missing_root_is_distinct_from_uninitialized_directory(self) -> None:
+        state = project_contracts.inspect_project(self.root / "missing", "00-项目索引.md", None)
+        self.assertEqual(state.state, "INVALID_ROOT")
+
+    def test_existing_json_registry_and_custom_paths_use_same_parser(self) -> None:
+        (self.root / "index.md").write_text("# Project\n", encoding="utf-8")
+        template = REPOSITORY_ROOT / "skills" / "script-writing" / "templates" / "项目产物注册表.json"
+        shutil.copyfile(template, self.root / "entries.json")
+        state = self.inspect("index.md", "entries.json")
+        self.assertEqual(state.state, "INITIALIZED", state.errors)
+        self.assertTrue(state.uses_json)
+
+    def test_legacy_index_is_recognized_without_a_json_registry(self) -> None:
+        (self.root / "00-项目索引.md").write_text(
+            "| 产物 ID | 权威路径/链接 | 状态 |\n"
+            "|---|---|---|\n"
+            "| P0-SPEC | project-spec.md | DRAFT |\n",
+            encoding="utf-8",
+        )
+        state = self.inspect()
+        self.assertEqual(state.state, "INITIALIZED", state.errors)
+        self.assertFalse(state.uses_json)
+        self.assertIn("P0-SPEC", state.registry)
+        errors = project_contracts.validate(self.root, "P6", "entry", "00-项目索引.md", None, None)
+        self.assertTrue(any("缺少必需输入登记：P5-UNIT-*" in error for error in errors))
+
+    def test_missing_companion_and_corrupt_registry_are_unavailable(self) -> None:
+        json_path = self.root / "00-项目索引.json"
+        json_path.write_text("{invalid", encoding="utf-8")
+        self.assertEqual(self.inspect().state, "INDEX_UNAVAILABLE")
+        (self.root / "00-项目索引.md").write_text("# Project\n", encoding="utf-8")
+        state = self.inspect()
+        self.assertEqual(state.state, "INDEX_UNAVAILABLE")
+        self.assertIn("JSON 无法读取", state.errors[0])
+        self.assertEqual(self.inspect(registry="missing.json").state, "INDEX_UNAVAILABLE")
 
 
 if __name__ == "__main__":
