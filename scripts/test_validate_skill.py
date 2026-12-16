@@ -38,6 +38,17 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_unmodified_skill_package_passes(self) -> None:
         self.assertEqual(self.errors(), [])
 
+    def test_skill_keeps_compact_p6_task_index_without_detailed_routes(self) -> None:
+        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        for task_id in (
+            "P6-L-WRITE", "P6-L-DIAGNOSE", "P6-L-REVISE", "P6-L-POLISH",
+            "P6-L-CONTINUITY", "P6-L-REVIEW", "P6-L-RECHECK", "P6-L-DELIVERY",
+        ):
+            self.assertEqual(text.count(task_id), 1)
+        self.assertIn("[P6-剧本创作.md](references/P6-剧本创作.md)", text)
+        self.assertNotIn("P6-M1-L01", text)
+        self.assertNotIn("P6-V-READ 必读路由", text)
+
     def test_missing_professional_resource_is_detected(self) -> None:
         (self.skill_root / "references" / "scene-dramaturgy.md").unlink()
         self.assertTrue(any("Missing complete P6 professional resource" in e for e in self.errors()))
@@ -60,19 +71,19 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
     def test_missing_controller_route_is_detected(self) -> None:
         self.edit(
-            "SKILL.md",
-            "涉及 M4 已设计的行动并行关系计时、共享时段核算及排演实测校准时必读并执行 P6-M6-L03；叙事时间、密度、晚进早出和戏剧节拍设计分别回 M3/M4。",
-            "删除了共享表演节拍路由。",
+            "references/P6-剧本创作.md",
+            "事实/台账影响执行本页 `P6-M7-L03`",
+            "事实/台账影响不再执行本页 `P6-M7-L03`",
         )
-        self.assertTrue(any("SKILL.md is missing mandatory narrowed M6/M7 routing" in e for e in self.errors()))
+        self.assertTrue(any("P6 stage task route P6-L-RECHECK is missing: P6-M7-L03" in e for e in self.errors()))
 
     def test_missing_diagnostic_only_boundary_is_detected(self) -> None:
         self.edit(
-            "SKILL.md",
-            "用户只要求诊断时仅交付证据与修复方向、不改稿",
-            "用户要求诊断时可以改稿",
+            "references/P6-剧本创作.md",
+            "输出定位证据、根因、影响和修复方向；默认只读",
+            "输出定位证据、根因、影响和修复方向；可修改",
         )
-        self.assertTrue(any("SKILL.md P6 natural-language routing is missing" in e for e in self.errors()))
+        self.assertTrue(any("P6 stage task route P6-L-DIAGNOSE is missing: 默认只读" in e for e in self.errors()))
 
     def test_missing_p7_independent_review_boundary_is_detected(self) -> None:
         self.edit(
@@ -83,14 +94,14 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertTrue(any("P7 must preserve the independent-review boundary" in e for e in self.errors()))
 
     def test_p6_task_modes_and_direct_entry_are_explicit(self) -> None:
-        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
         for phrase in (
             "完整剧本创作与创作质量闭环",
-            "只读诊断",
+            "初稿诊断",
             "意见处置",
-            "修订复核/回归",
+            "获授权修订后的复核/回归",
             "综合创作质量评价",
-            "不要求每个任务都执行全部环节",
+            "局部请求直接进入目标任务",
         ):
             self.assertIn(phrase, text)
 
@@ -176,10 +187,10 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertNotIn("九类连续性状态核验", text)
 
     def test_skill_routes_m6_creation_methods_back_to_m3_m4(self) -> None:
-        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("叙事时间、密度、晚进早出和戏剧节拍设计分别回 M3/M4", text)
-        self.assertIn("已写正文的表演时长估算", text)
-        self.assertIn("本次正文实际影响既有 N/H/FB/P/O 事项时", text)
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        self.assertIn("故事时间/叙事时间呈现", text)
+        self.assertIn("若时长问题实际来自叙事时间、密度、节拍或对白艺术表达，转回 M1/M3/M4/M5", text)
+        self.assertIn("真实共享时段只计一次", text)
 
     def test_duplicate_project_ledger_prohibition_is_detected(self) -> None:
         path = self.skill_root / "SKILL.md"
@@ -227,14 +238,14 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertIn("不得据此宣称委托/总纲/单元大纲一致性", text)
 
     def test_skill_routes_review_disposition_regression_and_evaluation_to_v_read(self) -> None:
-        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
         for phrase in (
-            "P6-V-READ 必读路由",
-            "用户要求作者自检/通读、创作质量审查、多专业方法审查、审查意见处置、授权修订后复核/回归或综合创作质量评价时，必须完整读取",
-            "意见接受不等于修改授权",
-            "模型按多专业方法分别分析，不得宣称是多个真实独立审稿人",
-            "未完整读取时明确限定为局部/抽样评价",
-            "独立定稿验收转 P7",
+            "### `P6-V-READ`｜作者通读、自检与交稿符合性",
+            "用户要求专业审查、质量诊断或综合评价时",
+            "意见处置不是改稿授权",
+            "多专业视角是同一审查主体",
+            "未完整读取不得宣称全稿审查或综合评价",
+            "转 P7",
         ):
             self.assertIn(phrase, text)
 
@@ -248,11 +259,11 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
     def test_validator_rejects_missing_v_read_controller_route(self) -> None:
         self.edit(
-            "SKILL.md",
-            "意见接受不等于修改授权",
-            "意见接受自动授权改稿",
+            "references/P6-剧本创作.md",
+            "意见处置不是改稿授权",
+            "意见处置自动授权改稿",
         )
-        self.assertTrue(any("P6-V-READ task route" in e for e in self.errors()))
+        self.assertTrue(any("P6-V-READ review contract: 意见处置不是改稿授权" in e for e in self.errors()))
 
 
     def test_p7_freezes_version_scope_and_approved_acceptance_baseline(self) -> None:
