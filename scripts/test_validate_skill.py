@@ -418,15 +418,15 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
     def test_skill_routes_acceptance_and_author_approval_to_separate_stages(self) -> None:
         text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
-        for phrase in (
-            "P7/Finalize 必读路由",
-            "只有“通过”可交 Finalize",
-            "P7 通过不等于作者批准",
-            "`FINALIZE-TARGET` 与唯一 P6-SCRIPT 产物的路径/版本/范围完全一致且其状态为 `APPROVED`",
-            "缺少任一条件不得标记 FINAL",
-            "Finalize 只核对交接条件",
+        start = text.index("### P7/Finalize 必读路由")
+        end = text.index("\n## 纵向阶段", start)
+        routes = text[start:end].splitlines()
+        for intent, target in (
+            ("定稿验收", "references/P7-剧本验收.md"),
+            ("锁定归档", "references/Finalize-定稿归档.md"),
         ):
-            self.assertIn(phrase, text)
+            line = next(line for line in routes if line.startswith(f"- **{intent}**"))
+            self.assertIn(f"]({target})", line)
         p7_row = next(line for line in text.splitlines() if line.startswith("| P7 |"))
         finalize_row = next(line for line in text.splitlines() if line.startswith("| Finalize |"))
         self.assertIn("独立只读定稿验收", p7_row)
@@ -452,10 +452,10 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_validator_rejects_missing_p7_finalize_natural_language_route(self) -> None:
         self.edit(
             "SKILL.md",
-            "只有“通过”可交 Finalize",
-            "任何验收结论均可交 Finalize",
+            "- **定稿验收**：",
+            "- **创作质量审查**：",
         )
-        self.assertTrue(any("只有“通过”可交 Finalize" in e for e in self.errors()))
+        self.assertTrue(any("acceptance route: 定稿验收" in e for e in self.errors()))
 
 
     def test_project_finalize_gate_accepts_only_exact_matching_p7_pass(self) -> None:
