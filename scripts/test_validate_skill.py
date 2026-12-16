@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -183,7 +184,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_missing_p7_independent_review_boundary_is_detected(self) -> None:
         self.edit(
             "references/P7-剧本验收.md",
-            "P6-V-READ 是作者交稿前自检，不能替代 P7 独立验收。",
+            "P6-V-READ 是作者交稿前自检，不能替代 `P7` 独立验收。",
             "P6-V-READ 可以替代 P7 独立验收。",
         )
         self.assertTrue(any("P7 must preserve the independent-review boundary" in e for e in self.errors()))
@@ -232,8 +233,8 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
     def test_p6_stage_page_separates_creation_quality_from_p7_acceptance(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
-        self.assertIn("P6 负责文学剧本正文及创作质量闭环", text)
-        self.assertIn("P7 对明确版本独立只读验收委托和批准依据的符合性", text)
+        self.assertIn("`P6` 负责文学剧本正文及创作质量闭环", text)
+        self.assertIn("`P7` 对明确版本独立只读验收委托和批准依据的符合性", text)
         self.assertIn("Finalize 办理作者明确批准后的版本锁定与归档", text)
 
     def test_p7_does_not_reintroduce_creative_quality_review(self) -> None:
@@ -352,7 +353,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             "意见处置不是改稿授权",
             "多专业视角是同一审查主体",
             "未完整读取不得宣称全稿审查或综合评价",
-            "转 P7",
+            "转 `P7`",
         ):
             self.assertIn(phrase, text)
 
@@ -391,7 +392,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         for phrase in (
             "稿件的唯一产物 ID、版本标识",
             "验收范围",
-            "委托、P0-SPEC、P4 总纲、适用 P5 单元大纲",
+            "委托、P0-SPEC、`P4` 总纲、适用 `P5` 单元大纲",
             "硬性约束、目标值、参考值",
             "不得以抽样、摘要或局部样本推断全稿通过",
         ):
@@ -416,7 +417,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
         self.assertIn("只有“通过”结论可以交接至 Finalize", text)
         self.assertIn("均须先关闭阻断项", text)
-        self.assertIn("P7 通过也不等于作者批准定稿", text)
+        self.assertIn("`P7` 通过也不等于作者批准定稿", text)
 
     def test_finalize_requires_matching_p7_pass_and_explicit_author_approval(self) -> None:
         text = (self.skill_root / "references" / "Finalize-定稿归档.md").read_text(encoding="utf-8")
@@ -436,7 +437,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_skill_routes_acceptance_and_author_approval_to_separate_stages(self) -> None:
         text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
         start = text.index("### P7/Finalize 必读路由")
-        end = text.index("\n## 纵向阶段", start)
+        end = text.index("\n## ", start)
         routes = text[start:end].splitlines()
         for intent, target in (
             ("定稿验收", "references/P7-剧本验收.md"),
@@ -686,6 +687,64 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             '"P7": ("P5-UNIT-*",),',
         )
         self.assertTrue(any('P7\": (\"P0-SPEC\", \"P4-OUTLINE\", \"P5-UNIT-*\")' in error for error in self.errors()))
+
+
+class ProjectReadinessTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.root = Path(self.temp_dir.name)
+
+    def inspect(self, index: str = "00-项目索引.md", registry: str | None = None):
+        return project_contracts.inspect_project(self.root, index, registry)
+
+    def test_status_cli_accepts_no_stage_on_an_empty_project(self) -> None:
+        result = subprocess.run(
+            [sys.executable, project_contracts.__file__, "--root", str(self.root), "--project-status"],
+            capture_output=True, encoding="utf-8", check=False,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("PROJECT_STATE=UNINITIALIZED\n"))
+        self.assertIn("先执行 P0", result.stdout)
+        self.assertEqual(list(self.root.iterdir()), [])
+        errors = project_contracts.validate(self.root, "P6", "entry", "00-项目索引.md", None, None)
+        self.assertEqual(errors, self.inspect().errors)
+
+    def test_missing_root_is_distinct_from_uninitialized_directory(self) -> None:
+        state = project_contracts.inspect_project(self.root / "missing", "00-项目索引.md", None)
+        self.assertEqual(state.state, "INVALID_ROOT")
+
+    def test_existing_json_registry_and_custom_paths_use_same_parser(self) -> None:
+        (self.root / "index.md").write_text("# Project\n", encoding="utf-8")
+        template = REPOSITORY_ROOT / "skills" / "script-writing" / "templates" / "项目产物注册表.json"
+        shutil.copyfile(template, self.root / "entries.json")
+        state = self.inspect("index.md", "entries.json")
+        self.assertEqual(state.state, "INITIALIZED", state.errors)
+        self.assertTrue(state.uses_json)
+
+    def test_legacy_index_is_recognized_without_a_json_registry(self) -> None:
+        (self.root / "00-项目索引.md").write_text(
+            "| 产物 ID | 权威路径/链接 | 状态 |\n"
+            "|---|---|---|\n"
+            "| P0-SPEC | project-spec.md | DRAFT |\n",
+            encoding="utf-8",
+        )
+        state = self.inspect()
+        self.assertEqual(state.state, "INITIALIZED", state.errors)
+        self.assertFalse(state.uses_json)
+        self.assertIn("P0-SPEC", state.registry)
+        errors = project_contracts.validate(self.root, "P6", "entry", "00-项目索引.md", None, None)
+        self.assertTrue(any("缺少必需输入登记：P5-UNIT-*" in error for error in errors))
+
+    def test_missing_companion_and_corrupt_registry_are_unavailable(self) -> None:
+        json_path = self.root / "00-项目索引.json"
+        json_path.write_text("{invalid", encoding="utf-8")
+        self.assertEqual(self.inspect().state, "INDEX_UNAVAILABLE")
+        (self.root / "00-项目索引.md").write_text("# Project\n", encoding="utf-8")
+        state = self.inspect()
+        self.assertEqual(state.state, "INDEX_UNAVAILABLE")
+        self.assertIn("JSON 无法读取", state.errors[0])
+        self.assertEqual(self.inspect(registry="missing.json").state, "INDEX_UNAVAILABLE")
 
 
 if __name__ == "__main__":

@@ -462,7 +462,7 @@ def validate(skill_root: Path) -> list[str]:
     input_reference = skill_root / "references" / "输入定位与读取.md"
     if input_reference.is_file():
         input_text = input_reference.read_text(encoding="utf-8-sig")
-        for required_section in ("四段定位", "每次文件化任务的解析顺序", "找不到或无法确认输入", "长任务读取记录"):
+        for required_section in ("项目根与初始化状态", "四段定位", "每次文件化任务的解析顺序", "找不到或无法确认输入", "长任务读取记录"):
             if f"## {required_section}" not in input_text:
                 errors.append(f"Input-location guide is missing section: {required_section}")
 
@@ -643,8 +643,8 @@ def validate(skill_root: Path) -> list[str]:
             "只按台账既有字段、状态规则和权限更新实际正文位置/当前状态",
             "纯格式修改或不影响上述事项的语言调整，不自动升级为全量连续性审查",
             "未受影响正文保持不变",
-            "P5 负责规划、稳定 ID、计划位置和兑现条件",
-            "P7 独立核验计划与正文是否一致",
+            "`P5` 负责规划、稳定 ID、计划位置和兑现条件",
+            "`P7` 独立核验计划与正文是否一致",
         ):
             if required_rule not in p6_text:
                 errors.append(f"P6-M6/M7 is missing required narrowed responsibility: {required_rule}.")
@@ -793,7 +793,7 @@ def validate(skill_root: Path) -> list[str]:
             "意见处置不是改稿授权", "接受：", "部分接受：", "不采纳：", "待作者决定：",
             "原问题是否由新正文证据实际关闭", "未受影响正文是否保持不变",
             "综合创作质量评价", "成立/基本成立但有局部问题/存在实质问题/未评价",
-            "涉及委托、已批准总纲/单元大纲符合性、全稿交付完整性或独立可行性定稿验收时，转 P7",
+            "涉及委托、已批准总纲/单元大纲符合性、全稿交付完整性或独立可行性定稿验收时，转 `P7`",
         ):
             if review_route not in p6_text:
                 errors.append(f"P6 stage page is missing the creative review contract: {review_route}.")
@@ -820,7 +820,7 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append(f"P6 initial diagnosis must route this dimension exactly once: {dimension}.")
         acceptance_heading = "### P7/Finalize 必读路由"
         acceptance_start = skill_text.find(acceptance_heading)
-        acceptance_end = skill_text.find("\n## 纵向阶段 × 横向产物总控", acceptance_start)
+        acceptance_end = skill_text.find("\n## ", acceptance_start)
         acceptance_text = (
             skill_text[acceptance_start:acceptance_end]
             if 0 <= acceptance_start < acceptance_end else ""
@@ -858,7 +858,7 @@ def validate(skill_root: Path) -> list[str]:
             errors.append("P6 method must link to references/剧本格式规范.md.")
         if "[剧本正文骨架](../templates/剧本正文.md)" not in p6_text:
             errors.append("P6 method must link separately to templates/剧本正文.md.")
-        for required_rule in ("P0-SPEC", "P5-UNIT-{UNIT_ID}", "P5 交代故事边界、关键事件及其因果，不规定戏必须怎样演", "人物当下的处境、所求和关系", "没有提供的具体事实保持未知", "不代表情节符合细纲"):
+        for required_rule in ("P0-SPEC", "P5-UNIT-{UNIT_ID}", "`P5` 交代故事边界、关键事件及其因果，不规定戏必须怎样演", "人物当下的处境、所求和关系", "没有提供的具体事实保持未知", "不代表情节符合细纲"):
             if required_rule not in p6_text:
                 errors.append(f"P6 method is missing the creative-first drafting contract: {required_rule}.")
         for required_rule in ("动作行写“接过”但本句未定位来源", "不机械写齐每一环"):
@@ -895,8 +895,8 @@ def validate(skill_root: Path) -> list[str]:
             if required_rule not in p7_text:
                 errors.append(f"P7 final-acceptance contract is missing: {required_rule}.")
         for required_rule in (
-            "P7 是**独立定稿验收主体**",
-            "P7 默认只读",
+            "`P7` 是**独立定稿验收主体**",
+            "`P7` 默认只读",
             "不负责创作、重构、润色、修订正文",
             "验收前，明确记录",
             "全稿验收：",
@@ -911,7 +911,7 @@ def validate(skill_root: Path) -> list[str]:
         ):
             if required_rule not in p7_text:
                 errors.append(f"P7 independent-acceptance contract is missing: {required_rule}.")
-        if "P6-V-READ 是作者交稿前自检，不能替代 P7 独立验收" not in p7_text:
+        if "P6-V-READ 是作者交稿前自检，不能替代 `P7` 独立验收" not in p7_text:
             errors.append("P7 must preserve the independent-review boundary from P6-V-READ.")
         if "不负责评价剧本艺术表达优劣" not in p7_text:
             errors.append("P7 must not duplicate P6 creative-quality review.")
