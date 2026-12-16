@@ -42,8 +42,8 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         if old_heading not in text:
             self.fail("Expected pre-D09 P6 controller heading in test fixture.")
         compact_intro = (
-            "## P6 阶段入口\\n\\n"
-            "P6 任务契约与专业方法见 [references/P6-剧本创作.md](references/P6-剧本创作.md)。\\n\\n"
+            "## P6 阶段入口\n\n"
+            "P6 任务契约与专业方法见 [references/P6-剧本创作.md](references/P6-剧本创作.md)。\n\n"
         )
         text = text.replace(old_heading, compact_intro.rstrip(), 1)
         path.write_text(text, encoding="utf-8")
