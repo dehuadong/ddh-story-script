@@ -313,7 +313,9 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_skill_routes_m6_creation_methods_back_to_m3_m4(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
         self.assertIn("故事时间/叙事时间呈现", text)
-        self.assertIn("若时长问题实际来自叙事时间、密度、节拍或对白艺术表达，转回 M1/M3/M4/M5", text)
+        estimation_method = text.split("#### `P6-M6-L02`", 1)[1].split("#### `P6-M6-L03`", 1)[0]
+        for method in ("P6-M1-L02", "P6-M3-L01-L02", "P6-M4-L04-L01", "P6-M5-L05"):
+            self.assertIn(f"`{method}`", estimation_method)
         self.assertIn("真实共享时段只计一次", text)
 
     def test_duplicate_project_ledger_prohibition_is_detected(self) -> None:
