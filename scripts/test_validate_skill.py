@@ -49,6 +49,14 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertNotIn("P6-M1-L01", text)
         self.assertNotIn("P6-V-READ 必读路由", text)
 
+    def test_validator_rejects_missing_controller_task_entry(self) -> None:
+        self.edit(
+            "SKILL.md",
+            "`P6-L-REVIEW` |",
+            "`P6-L-REVIEW-MISSING` |",
+        )
+        self.assertTrue(any("SKILL.md must index stable P6 task entry exactly once: P6-L-REVIEW" in e for e in self.errors()))
+
     def test_missing_professional_resource_is_detected(self) -> None:
         (self.skill_root / "references" / "scene-dramaturgy.md").unlink()
         self.assertTrue(any("Missing complete P6 professional resource" in e for e in self.errors()))
