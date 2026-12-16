@@ -57,6 +57,27 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertNotIn("P6-M1-L01", controller)
         self.assertNotIn("P6-V-READ 必读路由", controller)
 
+    def test_p6_stage_page_link_accepts_current_display_text(self) -> None:
+        text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("[references/P6-剧本创作.md](references/P6-剧本创作.md)", text)
+        self.assertEqual(self.errors(), [])
+
+    def test_validator_rejects_wrong_p6_stage_page_link_target(self) -> None:
+        self.edit(
+            "SKILL.md",
+            "[references/P6-剧本创作.md](references/P6-剧本创作.md)",
+            "[references/P6-剧本创作.md](references/P7-剧本验收.md)",
+        )
+        self.assertTrue(any("SKILL.md must link the authoritative P6 stage page" in e for e in self.errors()))
+
+    def test_validator_rejects_missing_p6_stage_page_link(self) -> None:
+        self.edit(
+            "SKILL.md",
+            "[references/P6-剧本创作.md](references/P6-剧本创作.md)",
+            "P6 阶段页",
+        )
+        self.assertTrue(any("SKILL.md must link the authoritative P6 stage page" in e for e in self.errors()))
+
     def test_validator_rejects_missing_controller_task_entry(self) -> None:
         self.edit(
             "SKILL.md",
