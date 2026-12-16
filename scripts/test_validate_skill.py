@@ -392,7 +392,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         for phrase in (
             "稿件的唯一产物 ID、版本标识",
             "验收范围",
-            "委托、P0-SPEC、P4 总纲、适用 P5 单元大纲",
+            "委托、P0-SPEC、`P4` 总纲、适用 `P5` 单元大纲",
             "硬性约束、目标值、参考值",
             "不得以抽样、摘要或局部样本推断全稿通过",
         ):
@@ -417,7 +417,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
         self.assertIn("只有“通过”结论可以交接至 Finalize", text)
         self.assertIn("均须先关闭阻断项", text)
-        self.assertIn("P7 通过也不等于作者批准定稿", text)
+        self.assertIn("`P7` 通过也不等于作者批准定稿", text)
 
     def test_finalize_requires_matching_p7_pass_and_explicit_author_approval(self) -> None:
         text = (self.skill_root / "references" / "Finalize-定稿归档.md").read_text(encoding="utf-8")
