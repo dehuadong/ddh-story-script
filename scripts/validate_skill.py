@@ -86,7 +86,7 @@ INTERNAL_MARKERS = {
     "P3-故事构建.md": ("P3-M-STORY", "P3-D-SCOPE"),
     "P4-故事总纲.md": ("P4-D-BASELINE", "P4-M-OUTLINE", "P4-D-STATE"),
     "P5-单元规划.md": ("P5-D-UNIT-MAP", "P5-M-SEGMENT", "P5-D-UNIT-LEDGER"),
-    "P6-剧本创作.md": ("P6-M1", "P6-M2", "P6-M3", "P6-M4", "P6-M5", "P6-M6", "P6-M7", "P6-V-MACHINE", "P6-V-READ"),
+    "P6-剧本创作.md": ("P6-M6", "P6-M7", "P6-V-MACHINE", "P6-V-READ"),
     "P7-剧本验收.md": ("P7-V-REGRESSION", "P7-M-REVIEW", "P7-D-FINDINGS"),
 }
 CONTROL_INPUTS = {
@@ -511,20 +511,11 @@ def validate(skill_root: Path) -> list[str]:
         # and the mandatory-reading route, not aesthetic quality of its text.
         scene_resource = skill_root / "references" / "scene-dramaturgy.md"
         scene_markers = tuple(f"P6-M1-L{number:02d}" for number in range(1, 6))
-        if not re.search(r"必须完整阅读\[场景戏剧化与逐场创作\]\(scene-dramaturgy\.md\)", p6_text):
-            errors.append("P6 must obligatorily route scene writing to the complete P6-M1 resource.")
-        if not re.search(r"必须完整阅读\[场景戏剧化与逐场创作\]\(scene-dramaturgy\.md\)", p6_text):
-            errors.append("P6 stage page must obligatorily link the complete P6-M1 resource.")
         if scene_resource.is_file():
             scene_text = scene_resource.read_text(encoding="utf-8-sig")
             found = re.findall(r"(?m)^## (P6-M1-L[0-9]+)｜", scene_text)
             if tuple(found) != scene_markers:
                 errors.append("P6-M1 resource must have exactly five unique stable method headings in order.")
-            for marker in scene_markers:
-                if marker not in p6_text:
-                    errors.append(f"P6-M1 route is missing method marker: {marker}.")
-        if "P6-M1-L01" not in p6_text or "P6-M1-L05" not in p6_text:
-            errors.append("P6 stage page must identify the P6-M1 method range.")
         # P6-M2 is a common professional-method module, not a medium/episode
         # branch. Require its full linked resource and unique scoped L headings.
         character_resource = skill_root / "references" / "character-conflict.md"
@@ -534,10 +525,6 @@ def validate(skill_root: Path) -> list[str]:
                 f"P6-M2-L{group:02d}-L{number:02d}" for number in range(1, count + 1)
             )
         )
-        if not re.search(r"必须完整阅读\[人物、关系与戏剧冲突\]\(character-conflict\.md\)", p6_text):
-            errors.append("P6 must obligatorily route character/conflict tasks to the complete P6-M2 resource.")
-        if not re.search(r"必须完整阅读\[人物、关系与戏剧冲突\]\(character-conflict\.md\)", p6_text):
-            errors.append("P6 stage page must obligatorily link the complete P6-M2 resource.")
         if character_resource.is_file():
             character_text = character_resource.read_text(encoding="utf-8-sig")
             found = re.findall(r"(?m)^#{2,3} (P6-M2-L[0-9]+(?:-L[0-9]+)?)｜", character_text)
@@ -545,15 +532,8 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append("P6-M2 resource must have exactly three groups and fourteen unique scoped method headings in order.")
             if len(re.findall(r"(?m)^## P6-M2-L[0-9]+｜", character_text)) != 3 or len(re.findall(r"(?m)^### P6-M2-L[0-9]+-L[0-9]+｜", character_text)) != 14:
                 errors.append("P6-M2 group/method heading levels must match their scoped IDs.")
-            for marker in character_markers:
-                if f"`{marker}` |" not in p6_text:
-                    errors.append(f"P6-M2 route is missing method marker: {marker}.")
-        if "P6-M2-L01" not in p6_text or "P6-M2-L03" not in p6_text:
-            errors.append("P6 stage page must identify the P6-M2 method range.")
         if scene_resource.is_file() and not re.search(r"必须完整阅读\[人物、关系与戏剧冲突\]\(character-conflict\.md\)", scene_text):
             errors.append("P6-M1 must obligatorily call the complete P6-M2 resource for character/conflict collaboration.")
-        if re.findall(r"(?m)^### `P6-M2`｜([^\n]+)$", p6_text) != ["人物、关系与戏剧冲突"]:
-            errors.append("P6-M2 must have one common character/conflict heading, not a medium/episode branch.")
         # P6-M3: four scoped groups, thirteen individual methods, and actual
         # mandatory routes from the stage, controller and both peer resources.
         narrative_resource = skill_root / "references" / "narrative-emotion.md"
@@ -563,10 +543,6 @@ def validate(skill_root: Path) -> list[str]:
                 f"P6-M3-L{group:02d}-L{number:02d}" for number in range(1, count + 1)
             )
         )
-        if not re.search(r"必须完整阅读\[叙事、信息与情感\]\(narrative-emotion\.md\)", p6_text):
-            errors.append("P6 must obligatorily route narrative/emotion tasks to the complete P6-M3 resource.")
-        if not re.search(r"必须完整阅读\[叙事、信息与情感\]\(narrative-emotion\.md\)", p6_text):
-            errors.append("P6 stage page must obligatorily link the complete P6-M3 resource.")
         if narrative_resource.is_file():
             narrative_text = narrative_resource.read_text(encoding="utf-8-sig")
             found = re.findall(r"(?m)^#{2,3} (P6-M3-L[0-9]+(?:-L[0-9]+)?)｜", narrative_text)
@@ -574,16 +550,9 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append("P6-M3 resource must have exactly four groups and thirteen unique scoped method headings in order.")
             if len(re.findall(r"(?m)^## P6-M3-L[0-9]+｜", narrative_text)) != 4 or len(re.findall(r"(?m)^### P6-M3-L[0-9]+-L[0-9]+｜", narrative_text)) != 13:
                 errors.append("P6-M3 group/method heading levels must match their scoped IDs.")
-            for marker in narrative_markers:
-                if f"`{marker}` |" not in p6_text:
-                    errors.append(f"P6-M3 route is missing method marker: {marker}.")
-        if "P6-M3-L01" not in p6_text or "P6-M3-L04" not in p6_text:
-            errors.append("P6 stage page must identify the P6-M3 method range.")
         for peer_name, peer_resource in (("P6-M1", scene_resource), ("P6-M2", character_resource)):
             if peer_resource.is_file() and not re.search(r"必须完整阅读\[叙事、信息与情感\]\(narrative-emotion\.md\)", peer_resource.read_text(encoding="utf-8-sig")):
                 errors.append(f"{peer_name} must obligatorily call the complete P6-M3 resource for narrative/emotion collaboration.")
-        if re.findall(r"(?m)^### `P6-M3`｜([^\n]+)$", p6_text) != ["叙事、信息与情感"]:
-            errors.append("P6-M3 must have one common narrative/emotion heading, not a medium/episode branch.")
         # P6-M4: seven groups and eleven scoped submethods; the complete
         # professional resource carries the original action/continuity constraints.
         action_resource = skill_root / "references" / "action-performance.md"
@@ -593,10 +562,6 @@ def validate(skill_root: Path) -> list[str]:
                 f"P6-M4-L{group:02d}-L{number:02d}" for number in range(1, count + 1)
             )
         )
-        if not re.search(r"必须完整阅读\[戏剧行动与可表演场面\]\(action-performance\.md\)", p6_text):
-            errors.append("P6 must obligatorily route action/performance tasks to the complete P6-M4 resource.")
-        if not re.search(r"必须完整阅读\[戏剧行动与可表演场面\]\(action-performance\.md\)", p6_text):
-            errors.append("P6 stage page must obligatorily link the complete P6-M4 resource.")
         if action_resource.is_file():
             action_text = action_resource.read_text(encoding="utf-8-sig")
             found = re.findall(r"(?m)^#{2,3} (P6-M4-L[0-9]+(?:-L[0-9]+)?)｜", action_text)
@@ -604,11 +569,6 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append("P6-M4 resource must have exactly seven groups and eleven unique scoped method headings in order.")
             if len(re.findall(r"(?m)^## P6-M4-L[0-9]+｜", action_text)) != 7 or len(re.findall(r"(?m)^### P6-M4-L[0-9]+-L[0-9]+｜", action_text)) != 11:
                 errors.append("P6-M4 group/method heading levels must match their scoped IDs.")
-            for marker in action_markers:
-                if f"`{marker}` |" not in p6_text:
-                    errors.append(f"P6-M4 route is missing method marker: {marker}.")
-        if "P6-M4-L01" not in p6_text or "P6-M4-L07" not in p6_text:
-            errors.append("P6 stage page must identify the complete P6-M4 method range.")
         for peer_name, peer_resource in (("P6-M1", scene_resource), ("P6-M2", character_resource), ("P6-M3", narrative_resource)):
             if peer_resource.is_file() and not re.search(r"必须完整阅读\[戏剧行动与可表演场面\]\(action-performance\.md\)", peer_resource.read_text(encoding="utf-8-sig")):
                 errors.append(f"{peer_name} must obligatorily call the P6-M4 resource for action/performance collaboration.")
@@ -628,18 +588,11 @@ def validate(skill_root: Path) -> list[str]:
         # P6-M5: six complete dialogue-writing groups and mandatory routes.
         dialogue_resource = skill_root / "references" / "dialogue-writing.md"
         dialogue_markers = tuple(f"P6-M5-L{number:02d}" for number in range(1, 7))
-        if not re.search(r"必须完整阅读 \[对白与人物语言创作\]\(dialogue-writing\.md\)", p6_text):
-            errors.append("P6 must obligatorily route dialogue and character-voice tasks to the complete P6-M5 resource.")
-        if not re.search(r"必须完整阅读 \[对白与人物语言创作\]\(dialogue-writing\.md\)", p6_text):
-            errors.append("P6 stage page must obligatorily link the complete P6-M5 resource.")
         if dialogue_resource.is_file():
             dialogue_text = dialogue_resource.read_text(encoding="utf-8-sig")
             found = re.findall(r"(?m)^## (P6-M5-L[0-9]+)｜", dialogue_text)
             if tuple(found) != dialogue_markers:
                 errors.append("P6-M5 resource must have exactly six unique stable method headings in order.")
-            for marker in dialogue_markers:
-                if marker not in p6_text:
-                    errors.append(f"P6-M5 route is missing method marker: {marker}.")
             for required in (
                 "遮去姓名后", "不能/不愿直说的具体原因", "对手的真实回应",
                 "有功能的直白台词", "称呼随身份、关系、场合和情绪变化",
@@ -656,10 +609,6 @@ def validate(skill_root: Path) -> list[str]:
             for peer_name, peer_resource in (("P6-M1", scene_resource), ("P6-M2", character_resource), ("P6-M3", narrative_resource), ("P6-M4", action_resource)):
                 if peer_resource.is_file() and "[对白与人物语言创作](dialogue-writing.md)" not in peer_resource.read_text(encoding="utf-8-sig"):
                     errors.append(f"{peer_name} must obligatorily link the complete P6-M5 dialogue-writing resource for collaboration.")
-        if not re.search(r"(?m)^### `P6-M5`｜对白与人物语言创作$", p6_text):
-            errors.append("P6-M5 must have one stable common dialogue-method heading.")
-        if "P6-M5-L01" not in p6_text or "P6-M5-L06" not in p6_text:
-            errors.append("P6 stage page must identify the complete P6-M5 method range.")
         for route_term in ("说明性台词转化", "台词压缩与朗读检验", "角色声纹与整场精修回归"):
             if route_term not in p6_text:
                 errors.append(f"P6 stage page must expose the P6-M5 routing capability: {route_term}.")
@@ -717,17 +666,20 @@ def validate(skill_root: Path) -> list[str]:
         task_entry_end = p6_text.find("\n## P6-M｜写作方法", task_entry_start)
         task_entry_text = p6_text[task_entry_start:task_entry_end] if task_entry_start >= 0 and task_entry_end > task_entry_start else ""
         task_routes = {
-            "P6-L-WRITE": ("scene-dramaturgy.md", "character-conflict.md", "narrative-emotion.md", "action-performance.md"),
+            "P6-L-WRITE": ("必读条件", "P6-M1-L05"),
             "P6-L-DIAGNOSE": ("默认只读", "定位证据", "修复方向"),
             "P6-L-REVISE": ("授权", "回归"),
-            "P6-L-POLISH": ("精修", "M5"),
-            "P6-L-CONTINUITY": ("P6-M7-L01", "P6-M7-L02", "P6-M6-L01—L03"),
+            "P6-L-POLISH": ("精修", "P6-M5-L06"),
+            "P6-L-CONTINUITY": ("P6-M7-L01", "P6-M7-L02", "P6-M6-L01", "P6-M6-L02", "P6-M6-L03"),
             "P6-L-REVIEW": ("P6-V-READ", "正文证据"),
             "P6-L-RECHECK": ("P6-V-READ", "P6-M7-L03"),
             "P6-L-DELIVERY": ("P6-V-READ", "P6-V-MACHINE"),
         }
         for task_id, required_terms in task_routes.items():
-            task_row = next((line for line in task_entry_text.splitlines() if f"`{task_id}`" in line), "")
+            rows = [line for line in task_entry_text.splitlines() if line.startswith(f"| `{task_id}` |")]
+            if len(rows) > 1:
+                errors.append(f"P6 stage page duplicates task entry: {task_id}.")
+            task_row = rows[0] if rows else ""
             if not task_row:
                 errors.append(f"P6 stage page is missing task entry: {task_id}.")
                 continue
@@ -763,6 +715,12 @@ def validate(skill_root: Path) -> list[str]:
             ("P6-M4", "action-performance.md", "戏剧行动与可表演场面"),
             ("P6-M5", "dialogue-writing.md", "对白与人物语言创作"),
         )
+        reading_paragraph = next(
+            (line for line in p6_text.splitlines()
+             if line.startswith("完整正文创作、整场改写和场景问题诊断，必须完整阅读")),
+            "",
+        )
+        required_links = {match.group("target") for match in MARKDOWN_LINK.finditer(reading_paragraph)}
         for module, filename, title in professional_resources:
             resource_path = skill_root / "references" / filename
             if not resource_path.is_file():
@@ -771,10 +729,28 @@ def validate(skill_root: Path) -> list[str]:
             resource_text = resource_path.read_text(encoding="utf-8-sig")
             if not re.search(rf"(?m)^# {re.escape(module)}｜{re.escape(title)}$", resource_text):
                 errors.append(f"{filename} must identify its single authoritative {module} resource heading.")
-            if p6_text.count(f"]({filename})") == 0:
-                errors.append(f"P6 stage method must link the complete {module} resource: {filename}.")
-            if module not in p6_text:
-                errors.append(f"P6 stage page is missing the {module} method route.")
+            if filename not in required_links:
+                errors.append(f"P6 stage method is missing mandatory complete-resource route: {filename}.")
+
+            rows = [
+                table_cells(line) for line in p6_text.splitlines()
+                if line.startswith("|") and f"| `{module}` " in line
+            ]
+            if len(rows) != 1 or len(rows[0]) != 3:
+                errors.append(f"P6 stage page must have one professional routing row for {module}.")
+                continue
+            _, resource_cell, execution_cell = rows[0]
+            if f"]({filename})" not in resource_cell:
+                errors.append(f"P6 professional routing row {module} must link to {filename}.")
+            headings = re.findall(r"(?m)^#{2,3} (P6-M[0-9]+-L[0-9]+(?:-L[0-9]+)?)｜", resource_text)
+            groups = {method.rsplit("-L", 1)[0] for method in headings if method.count("-L") > 1}
+            executable = set(headings) - groups
+            called = re.findall(r"`([^`]+)`", execution_cell)
+            if not called:
+                errors.append(f"P6 professional routing row {module} must name an executable method.")
+            for method in called:
+                if method not in executable:
+                    errors.append(f"P6 route {module} must call an executable method from {filename}: {method}.")
         for marker in ("P6-M6-L01", "P6-M6-L02", "P6-M6-L03", "P6-M7-L01", "P6-M7-L02", "P6-M7-L03"):
             if len(re.findall(rf"(?<![A-Z0-9-]){re.escape(marker)}(?![A-Z0-9-])", p6_text)) < 2:
                 errors.append(f"P6 stage method must define and route {marker}.")
@@ -836,16 +812,6 @@ def validate(skill_root: Path) -> list[str]:
         ):
             if controller_route not in p6_text:
                 errors.append(f"P6 stage page is missing its task-routing rule: {controller_route}.")
-        for required_route in (
-            "必须完整阅读[场景戏剧化与逐场创作](scene-dramaturgy.md)",
-            "必须完整阅读[人物、关系与戏剧冲突](character-conflict.md)",
-            "必须完整阅读[叙事、信息与情感](narrative-emotion.md)",
-            "必须完整阅读[戏剧行动与可表演场面](action-performance.md)",
-            "必须完整阅读 [对白与人物语言创作](dialogue-writing.md)",
-        ):
-            if required_route not in p6_text:
-                errors.append(f"P6 stage method is missing mandatory complete-resource route: {required_route}.")
-
         if "templates/剧本正文.md" not in p6_text:
             errors.append("P6产物契约 must identify the screenplay-body template.")
         if "[剧本格式规范](剧本格式规范.md)" not in p6_text:
