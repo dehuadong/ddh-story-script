@@ -462,7 +462,7 @@ def validate(skill_root: Path) -> list[str]:
     input_reference = skill_root / "references" / "输入定位与读取.md"
     if input_reference.is_file():
         input_text = input_reference.read_text(encoding="utf-8-sig")
-        for required_section in ("四段定位", "每次文件化任务的解析顺序", "找不到或无法确认输入", "长任务读取记录"):
+        for required_section in ("项目根与初始化状态", "四段定位", "每次文件化任务的解析顺序", "找不到或无法确认输入", "长任务读取记录"):
             if f"## {required_section}" not in input_text:
                 errors.append(f"Input-location guide is missing section: {required_section}")
 
