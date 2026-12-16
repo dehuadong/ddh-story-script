@@ -314,7 +314,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
         self.assertIn("故事时间/叙事时间呈现", text)
         estimation_method = text.split("#### `P6-M6-L02`", 1)[1].split("#### `P6-M6-L03`", 1)[0]
-        for method in ("P6-M1-L02", "P6-M3-L01-L02", "P6-M4-L04-L01", "P6-M5-L05"):
+        for method in ("P6-M1-L02", "P6-M3-L01-L02", "P6-M3-L05", "P6-M4-L04-L01", "P6-M5-L05"):
             self.assertIn(f"`{method}`", estimation_method)
         self.assertIn("真实共享时段只计一次", text)
 
