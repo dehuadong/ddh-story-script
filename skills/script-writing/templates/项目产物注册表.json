@@ -18,6 +18,6 @@
     {"artifact_id":"P3-STORY","title":"核心故事方案","stage":"P3","path":"P3-故事构建/故事方案.md","scope":"确认的故事边界","anchors":"全文","version":"v1","status":"DRAFT","upstream":["P2-DECISIONS"]},
     {"artifact_id":"P4-OUTLINE","title":"故事总纲","stage":"P4","path":"P4-故事总纲/故事总纲.md","scope":"本次覆盖范围","anchors":"全文或相关阶段/序列标题","version":"v1","status":"DRAFT","upstream":["P3-STORY"]},
     {"artifact_id":"P5-UNIT-E001","title":"单元大纲","stage":"P5","path":"P5-单元规划/单元大纲/E001-单元大纲.md","scope":"E001","anchors":"全文","version":"v1","status":"DRAFT","upstream":["P4-OUTLINE"]},
-    {"artifact_id":"P6-SCRIPT-E001","title":"单元剧本正文","stage":"P6","path":"P6-剧本创作/分集/E001-剧本.md","scope":"E001","anchors":"全文/明确场次","version":"v1","status":"DRAFT","upstream":["P5-UNIT-E001"]}
+    {"artifact_id":"P6-SCRIPT-E001","title":"单元剧本正文","stage":"P6","path":"P6-剧本创作/底稿/分集/E001-剧本.md","scope":"E001","anchors":"全文/明确场次","version":"v1","status":"DRAFT","upstream":["P5-UNIT-E001"]}
   ]
 }
