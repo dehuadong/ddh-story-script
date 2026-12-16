@@ -186,6 +186,7 @@ def read_registry(index_path: Path, registry_path: Path | None = None) -> tuple[
                 errors.append(f"{context}.status 无效：{row['status']!r}")
             if not isinstance(row["upstream"], list) or any(not isinstance(value, str) for value in row["upstream"]):
                 errors.append(f"{context}.upstream 必须是字符串数组。")
+                continue
             if "replaces" in row and (not isinstance(row["replaces"], list) or any(not isinstance(value, str) for value in row["replaces"])):
                 errors.append(f"{context}.replaces 必须是字符串数组。")
             artifact_id = row["artifact_id"]
@@ -1031,17 +1032,46 @@ def check_scene_layout(body: str, scene_pattern: re.Pattern[str], context: str,
         errors.append(f"P6-V-HARD {context} 有不符合格式的段落（动作须以 △ 起行；对白须写为‘人物名：对白’）：{content[:40]}")
 
 
+@dataclass
+class ProjectReadiness:
+    state: str
+    registry: dict[str, Artifact]
+    uses_json: bool
+    errors: list[str]
+
+
+def inspect_project(root: Path, index_name: str, registry_name: str | None) -> ProjectReadiness:
+    """Read initialization state without applying a business stage or writing files."""
+    index_path = root / index_name
+    registry_path = root / registry_name if registry_name is not None else index_path.with_suffix(".json")
+    try:
+        if not root.is_dir():
+            return ProjectReadiness("INVALID_ROOT", {}, False, [f"项目根目录不可用：{root}。请指定工作项目根。"])
+        has_index = index_path.exists() or index_path.is_symlink()
+        has_registry = registry_path.exists() or registry_path.is_symlink()
+        if not has_index and not has_registry:
+            return ProjectReadiness("UNINITIALIZED", {}, False, [
+                f"项目尚未初始化：{root}。先执行 P0，建立索引和 P0-SPEC，再恢复原任务。",
+            ])
+        if has_registry and not registry_path.is_file():
+            errors = [f"项目产物注册表不是可读文件：{registry_path}"]
+            return ProjectReadiness("INDEX_UNAVAILABLE", {}, False, errors)
+        registry, errors = read_registry(index_path, registry_path if registry_name is not None else None)
+    except (OSError, UnicodeError) as exc:
+        return ProjectReadiness("INDEX_UNAVAILABLE", {}, False, [f"无法读取项目索引或注册表：{exc}"])
+    if errors:
+        return ProjectReadiness("INDEX_UNAVAILABLE", {}, False, errors)
+    return ProjectReadiness("INITIALIZED", registry, has_registry, [])
+
+
 def validate(root: Path, stage: str, phase: str, index_name: str, registry_name: str | None,
              unit: str | None) -> list[str]:
+    project = inspect_project(root, index_name, registry_name)
+    if project.errors:
+        return project.errors
+    registry = project.registry
+    uses_json_registry = project.uses_json
     errors: list[str] = []
-    index_path = root / index_name
-    registry_path = (root / registry_name) if registry_name else None
-    effective_registry_path = registry_path or (root / Path(index_name).with_suffix(".json"))
-    uses_json_registry = effective_registry_path.is_file()
-    registry, registry_errors = read_registry(index_path, registry_path)
-    errors.extend(registry_errors)
-    if errors:
-        return errors
     for artifact in registry.values():
         if Path(artifact.path_text).suffix.lower() != ".jsonl":
             continue
@@ -1064,8 +1094,6 @@ def validate(root: Path, stage: str, phase: str, index_name: str, registry_name:
         return errors
 
     if phase in {"entry", "handoff"}:
-        if stage == "P0" and not index_path.is_file():
-            errors.append("P0 开工前依据 CHAT-REQUEST；先建立项目索引并登记 P0-SPEC，再运行 P0/output 校验。")
         for pattern in INPUTS[stage]:
             matches = row_matches(registry, pattern, unit)
             if not matches:
@@ -1116,7 +1144,7 @@ def validate(root: Path, stage: str, phase: str, index_name: str, registry_name:
         if phase == "handoff" and stage in APPROVAL_REQUIRED:
             require_approved(outputs, f"交接 {stage}", errors)
         if phase == "handoff" and stage == "P5":
-            index_text = index_path.read_text(encoding="utf-8-sig") if index_path.is_file() else ""
+            index_text = (root / index_name).read_text(encoding="utf-8-sig")
             stats_match = re.search(
                 r"(?m)^\s*-\s*P5 拆分统计（覆盖范围、实际单元数、单集/单元时长估算、总时长）\s*[：:]\s*(.*?)\s*$",
                 index_text,
@@ -1141,14 +1169,26 @@ def validate(root: Path, stage: str, phase: str, index_name: str, registry_name:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, type=Path, help="文件化剧本项目根目录")
-    parser.add_argument("--stage", required=True, choices=STAGES, help="当前阶段瞄点")
-    parser.add_argument("--phase", required=True, choices=("entry", "output", "handoff"),
+    parser.add_argument("--project-status", action="store_true", help="仅读取项目初始化状态，不执行阶段校验")
+    parser.add_argument("--stage", choices=STAGES, help="当前阶段瞄点")
+    parser.add_argument("--phase", choices=("entry", "output", "handoff"),
                         help="entry=开工前检查输入；output=产物完成后检查结构；handoff=检查输入、产物和作者确认")
     parser.add_argument("--index", default="00-项目索引.md", help="项目索引相对项目根目录的路径")
     parser.add_argument("--registry", help="项目产物注册 JSON 相对项目根目录的路径；默认自动读取与索引同名的 .json")
     parser.add_argument("--unit", help="分集/单元阶段限定的 UNIT_ID，例如 E001")
     args = parser.parse_args()
-    errors = validate(args.root.resolve(), args.stage, args.phase, args.index, args.registry, args.unit)
+    root = args.root.resolve()
+    if args.project_status:
+        if args.stage or args.phase or args.unit:
+            parser.error("--project-status 不能与 --stage、--phase 或 --unit 同用")
+        project = inspect_project(root, args.index, args.registry)
+        print(f"PROJECT_STATE={project.state}")
+        for error in project.errors:
+            print(f"- {error}")
+        return 1 if project.errors else 0
+    if not args.stage or not args.phase:
+        parser.error("阶段校验需要同时指定 --stage 和 --phase，单独检查初始化状态用 --project-status")
+    errors = validate(root, args.stage, args.phase, args.index, args.registry, args.unit)
     if errors:
         print(f"项目阶段校验失败：{args.stage}/{args.phase}")
         for error in errors:
