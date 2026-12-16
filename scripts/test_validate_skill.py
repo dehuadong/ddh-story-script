@@ -378,6 +378,14 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertTrue(any("initial diagnosis must route this dimension exactly once: 可执行性"
                             in error for error in self.errors()))
 
+    def test_validator_rejects_nesting_independent_editorial_round(self) -> None:
+        self.edit(
+            "references/P6-剧本创作.md",
+            "\n### 多视角独立审稿\n",
+            "\n#### 多视角独立审稿\n",
+        )
+        self.assertTrue(any("standalone editorial task section" in error for error in self.errors()))
+
     def test_p7_freezes_version_scope_and_approved_acceptance_baseline(self) -> None:
         text = (self.skill_root / "references" / "P7-剧本验收.md").read_text(encoding="utf-8")
         for phrase in (
