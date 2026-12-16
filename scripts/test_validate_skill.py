@@ -46,7 +46,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             self.assertIn("## P6 任务入口与纵向创作闭环", text)
             return
         start = text.index("## P6 阶段入口")
-        end = text.index("\\n## P7/Finalize", start)
+        end = text.index("\n## P7/Finalize", start)
         controller = text[start:end]
         for task_id in (
             "P6-L-WRITE", "P6-L-DIAGNOSE", "P6-L-REVISE", "P6-L-POLISH",
