@@ -172,6 +172,17 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         )
         self.assertTrue(any("Broken Markdown link" in e for e in self.errors()))
 
+    def test_p6_task_resource_cannot_be_replaced_by_a_global_link(self) -> None:
+        self.edit(
+            "references/P6-剧本创作.md",
+            "对白精修读[对白写作](dialogue-writing.md)。",
+            "对白精修见下文。",
+        )
+        self.assertIn(
+            "P6 stage task P6-L-POLISH is missing a resource link: dialogue-writing.md.",
+            self.errors(),
+        )
+
     def test_missing_controller_route_is_detected(self) -> None:
         self.edit(
             "references/P6-剧本创作.md",
