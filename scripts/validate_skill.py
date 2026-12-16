@@ -808,17 +808,27 @@ def validate(skill_root: Path) -> list[str]:
         ):
             if review_route not in p6_text:
                 errors.append(f"P6 stage page is missing the P6-V-READ review contract: {review_route}.")
-        for acceptance_route in (
-            "P7/Finalize 必读路由",
-            "用户要求“定稿验收、是否符合委托/总纲/单元大纲、连续性/可行性/完整交付验收、列出不符合项或给出验收结论”时，必须完整读取",
-            "只有“通过”可交 Finalize",
-            "P7 通过不等于作者批准",
-            "`FINALIZE-TARGET` 与唯一 P6-SCRIPT 产物的路径/版本/范围完全一致且其状态为 `APPROVED`",
-            "缺少任一条件不得标记 FINAL",
-            "Finalize 只核对交接条件",
+        acceptance_heading = "### P7/Finalize 必读路由"
+        acceptance_start = skill_text.find(acceptance_heading)
+        acceptance_end = skill_text.find("\n## 纵向阶段 × 横向产物总控", acceptance_start)
+        acceptance_text = (
+            skill_text[acceptance_start:acceptance_end]
+            if 0 <= acceptance_start < acceptance_end else ""
+        )
+        for intent, target in (
+            ("定稿验收", "references/P7-剧本验收.md"),
+            ("锁定归档", "references/Finalize-定稿归档.md"),
         ):
-            if acceptance_route not in skill_text:
-                errors.append(f"SKILL.md is missing the P7/Finalize acceptance route: {acceptance_route}.")
+            routes = [
+                line for line in acceptance_text.splitlines()
+                if line.startswith(f"- **{intent}**")
+                and any(
+                    match.group("target") == target
+                    for match in MARKDOWN_LINK.finditer(line)
+                )
+            ]
+            if len(routes) != 1:
+                errors.append(f"SKILL.md is missing or duplicates the P7/Finalize acceptance route: {intent} → {target}.")
         for controller_route in (
             "只读诊断/审查不改正文",
             "受影响的完整专业方法",
