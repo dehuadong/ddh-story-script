@@ -119,6 +119,23 @@ def table_cells(row: str) -> list[str]:
     return [cell.strip() for cell in row.strip("|").split("|")]
 
 
+def output_path_is_mapped(stage: str, expected_path: str, mapped_path: str) -> bool:
+    """Check controller output routes against the authoritative stage artifact map.
+
+    P6's controller path is a stable logical location. The artifact map resolves
+    that location to the current draft path and documents its later Finalize
+    migration to the parallel final directory.
+    """
+    if expected_path in mapped_path:
+        return True
+    p6_prefix = "P6-剧本创作/"
+    if stage != "P6" or not expected_path.startswith(p6_prefix):
+        return False
+    relative_path = expected_path[len(p6_prefix):]
+    draft_path = f"`{p6_prefix}底稿/{relative_path}`"
+    return draft_path in mapped_path and "定稿/" in mapped_path
+
+
 def validate(skill_root: Path) -> list[str]:
     errors: list[str] = []
     skill_file = skill_root / "SKILL.md"
@@ -1065,7 +1082,7 @@ def validate(skill_root: Path) -> list[str]:
             path_cell = columns[6].replace(chr(96), "")
             expected_paths = re.findall(r"(?:P[0-7]|Finalize)-[^\s；;|]+", path_cell)
             for expected_path in expected_paths:
-                if expected_path not in mapped_paths.get(label, ""):
+                if not output_path_is_mapped(label, expected_path, mapped_paths.get(label, "")):
                     errors.append(
                         f"SKILL.md output path for {label} is not listed in the artifact map: "
                         f"{expected_path}"
