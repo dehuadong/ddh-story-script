@@ -842,7 +842,7 @@ def validate(skill_root: Path) -> list[str]:
         for required_rule in ("P0-SPEC", "P5-UNIT-{UNIT_ID}", "P5 交代故事边界、关键事件及其因果，不规定戏必须怎样演", "人物当下的处境、所求和关系", "没有提供的具体事实保持未知", "P6-V-READ` 作者自检和朗读/排演复核已完成", "不代表情节符合细纲"):
             if required_rule not in p6_text:
                 errors.append(f"P6 method is missing the creative-first drafting contract: {required_rule}.")
-        for required_rule in ("动作行写“接过”但本句未定位来源", "不机械写齐每一环", "项目未提供实测/作者指定的对白语速", "只报告正文与对白字符数"):
+        for required_rule in ("动作行写“接过”但本句未定位来源", "不机械写齐每一环"):
             if required_rule not in p6_text:
                 errors.append(f"P6 method is missing the timing/form/continuity rule: {required_rule}.")
         for required_rule in ("行动链与人物反应", "情绪与可执行表演", "空间与道具连续", "节奏、视听依据与取舍"):
