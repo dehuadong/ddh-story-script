@@ -48,7 +48,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
         compact_intro = (
             "## P6 阶段入口\n\n"
-            "P6 的任务契约与专业方法见 [references/P6-剧本创作.md](references/P6-剧本创作.md)。\n\n"
+            "P6 的任务契约与专业方法见 [P6 阶段页的任务入口与纵向创作闭环](references/P6-剧本创作.md#p6-任务入口与纵向创作闭环)。\n\n"
         )
         text = text.replace(old_heading, compact_intro.rstrip(), 1)
         path.write_text(text, encoding="utf-8")
@@ -88,7 +88,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             "P6-L-CONTINUITY", "P6-L-REVIEW", "P6-L-RECHECK", "P6-L-DELIVERY",
         ):
             self.assertEqual(controller.count(task_id), 1)
-        self.assertIn("[references/P6-剧本创作.md](references/P6-剧本创作.md)", controller)
+        self.assertIn("[P6 阶段页的任务入口与纵向创作闭环](references/P6-剧本创作.md#p6-任务入口与纵向创作闭环)", controller)
         self.assertNotIn("P6-M1-L01", controller)
         self.assertNotIn("P6-V-READ 必读路由", controller)
 
@@ -123,14 +123,14 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_p6_stage_page_link_accepts_current_display_text(self) -> None:
         self.prepare_compact_p6_controller()
         text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("[references/P6-剧本创作.md](references/P6-剧本创作.md)", text)
+        self.assertIn("[P6 阶段页的任务入口与纵向创作闭环](references/P6-剧本创作.md#p6-任务入口与纵向创作闭环)", text)
         self.assertEqual(self.errors(), [])
 
     def test_validator_rejects_wrong_p6_stage_page_link_target(self) -> None:
         self.prepare_compact_p6_controller()
         self.edit(
             "SKILL.md",
-            "[references/P6-剧本创作.md](references/P6-剧本创作.md)",
+            "[P6 阶段页的任务入口与纵向创作闭环](references/P6-剧本创作.md#p6-任务入口与纵向创作闭环)",
             "[references/P6-剧本创作.md](references/P7-剧本验收.md)",
         )
         self.assertTrue(any("SKILL.md must link the authoritative P6 stage page" in e for e in self.errors()))
@@ -139,7 +139,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.prepare_compact_p6_controller()
         self.edit(
             "SKILL.md",
-            "[references/P6-剧本创作.md](references/P6-剧本创作.md)",
+            "[P6 阶段页的任务入口与纵向创作闭环](references/P6-剧本创作.md#p6-任务入口与纵向创作闭环)",
             "P6 阶段页",
         )
         self.assertTrue(any("SKILL.md must link the authoritative P6 stage page" in e for e in self.errors()))
@@ -147,8 +147,8 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_validator_rejects_missing_controller_task_entry(self) -> None:
         self.edit(
             "SKILL.md",
-            "`P6-L-REVIEW` |",
-            "`P6-L-REVIEW-MISSING` |",
+            "`P6-L-REVIEW`。",
+            "`P6-L-REVIEW-MISSING`。",
         )
         self.assertTrue(any("SKILL.md must index stable P6 task entry exactly once: P6-L-REVIEW" in e for e in self.errors()))
 
