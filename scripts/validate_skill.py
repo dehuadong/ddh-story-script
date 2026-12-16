@@ -701,6 +701,8 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append(f"P6 stage task {task_id} must have a dedicated resource column.")
                 continue
             links = {match.group("target") for match in MARKDOWN_LINK.finditer(cells[2])}
+            if task_id == "P6-L-DIAGNOSE" and "](#九维初稿诊断)" not in cells[3]:
+                errors.append("P6-L-DIAGNOSE must link its nine-dimension diagnosis from the execution column.")
             for target in sorted(task_resource_links[task_id] - links):
                 errors.append(f"P6 stage task {task_id} is missing a resource link: {target}.")
             for required_term in required_terms:
@@ -780,30 +782,33 @@ def validate(skill_root: Path) -> list[str]:
             errors.append("P6 must define exactly one P6-V-READ author self-check section.")
         for self_check_rule in (
             "真实通读整场/全文", "回看适用方法", "关键正文证据",
-            "文本估算", "真实演员朗读/排演", "P7 独立审查",
-            "Finalize 定稿", "已知高影响问题尚未处理",
-            "创作质量审查、意见处置与复核/回归",
-            "综合创作质量评价",
-            "冻结被审查稿件的唯一版本",
-            "多专业视角是同一审查主体",
-            "接受：", "部分接受：", "不采纳：", "待作者决定：",
-            "原问题是否由新正文证据实际关闭",
-            "未受影响正文是否保持不变",
-            "未完整读取不得宣称全稿审查或综合评价",
-            "成立/基本成立但有局部问题/存在实质问题/未评价",
-            "P6-V-READ 的任何作者自检、创作质量审查或综合评价均不构成 P7 独立定稿验收",
+            "文本估算", "真实演员朗读/排演", "已知高影响问题尚未处理",
         ):
             if self_check_rule not in p6_text:
-                errors.append(f"P6-V-READ is missing its creative-quality review/evaluation contract: {self_check_rule}.")
+                errors.append(f"P6-V-READ is missing its author self-check rule: {self_check_rule}.")
         for review_route in (
-            "用户要求专业审查、质量诊断或综合评价时",
-            "多专业视角是同一审查主体",
-            "未完整读取不得宣称全稿审查或综合评价",
-            "意见处置不是改稿授权",
+            "冻结被审查稿件的唯一版本", "未完整读取不得宣称全稿审查或综合评价",
+            "同一冻结版本", "在接触其他视角的意见前独立提交首轮判断",
+            "多专业视角是同一审查主体", "模拟多视角预审",
+            "意见处置不是改稿授权", "接受：", "部分接受：", "不采纳：", "待作者决定：",
+            "原问题是否由新正文证据实际关闭", "未受影响正文是否保持不变",
+            "综合创作质量评价", "成立/基本成立但有局部问题/存在实质问题/未评价",
             "涉及委托、已批准总纲/单元大纲符合性、全稿交付完整性或独立可行性定稿验收时，转 P7",
         ):
             if review_route not in p6_text:
-                errors.append(f"P6 stage page is missing the P6-V-READ review contract: {review_route}.")
+                errors.append(f"P6 stage page is missing the creative review contract: {review_route}.")
+        diagnostic_heading = "#### 九维初稿诊断"
+        diagnostic_start = p6_text.find(diagnostic_heading)
+        diagnostic_end = p6_text.find("\n#### 创作质量审查与独立首审", diagnostic_start)
+        diagnostic_section = (
+            p6_text[diagnostic_start:diagnostic_end]
+            if 0 <= diagnostic_start < diagnostic_end else ""
+        )
+        for dimension in (
+            "策略设定", "故事", "因果动机", "戏剧性", "人物关系", "对白", "节奏情绪", "连续性", "可执行性",
+        ):
+            if len(re.findall(rf"(?m)^\| {dimension} \|", diagnostic_section)) != 1:
+                errors.append(f"P6 initial diagnosis must route this dimension exactly once: {dimension}.")
         acceptance_heading = "### P7/Finalize 必读路由"
         acceptance_start = skill_text.find(acceptance_heading)
         acceptance_end = skill_text.find("\n## 纵向阶段 × 横向产物总控", acceptance_start)
