@@ -184,7 +184,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_missing_p7_independent_review_boundary_is_detected(self) -> None:
         self.edit(
             "references/P7-剧本验收.md",
-            "P6-V-READ 是作者交稿前自检，不能替代 P7 独立验收。",
+            "P6-V-READ 是作者交稿前自检，不能替代 `P7` 独立验收。",
             "P6-V-READ 可以替代 P7 独立验收。",
         )
         self.assertTrue(any("P7 must preserve the independent-review boundary" in e for e in self.errors()))
@@ -233,8 +233,8 @@ class SkillValidatorNegativeTests(unittest.TestCase):
 
     def test_p6_stage_page_separates_creation_quality_from_p7_acceptance(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
-        self.assertIn("P6 负责文学剧本正文及创作质量闭环", text)
-        self.assertIn("P7 对明确版本独立只读验收委托和批准依据的符合性", text)
+        self.assertIn("`P6` 负责文学剧本正文及创作质量闭环", text)
+        self.assertIn("`P7` 对明确版本独立只读验收委托和批准依据的符合性", text)
         self.assertIn("Finalize 办理作者明确批准后的版本锁定与归档", text)
 
     def test_p7_does_not_reintroduce_creative_quality_review(self) -> None:
@@ -353,7 +353,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             "意见处置不是改稿授权",
             "多专业视角是同一审查主体",
             "未完整读取不得宣称全稿审查或综合评价",
-            "转 P7",
+            "转 `P7`",
         ):
             self.assertIn(phrase, text)
 
@@ -437,7 +437,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_skill_routes_acceptance_and_author_approval_to_separate_stages(self) -> None:
         text = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
         start = text.index("### P7/Finalize 必读路由")
-        end = text.index("\n## 纵向阶段", start)
+        end = text.index("\n## ", start)
         routes = text[start:end].splitlines()
         for intent, target in (
             ("定稿验收", "references/P7-剧本验收.md"),
