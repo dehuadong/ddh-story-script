@@ -38,12 +38,17 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def prepare_compact_p6_controller(self) -> None:
         path = self.skill_root / "SKILL.md"
         text = path.read_text(encoding="utf-8")
+        compact_heading = "## P6 阶段入口"
+        if compact_heading in text:
+            return
+
         old_heading = "## P6 任务入口与纵向创作闭环"
         if old_heading not in text:
-            self.fail("Expected pre-D09 P6 controller heading in test fixture.")
+            self.fail("Expected a recognized P6 controller heading in test fixture.")
+
         compact_intro = (
             "## P6 阶段入口\n\n"
-            "P6 任务契约与专业方法见 [references/P6-剧本创作.md](references/P6-剧本创作.md)。\n\n"
+            "P6 的任务契约与专业方法见 [references/P6-剧本创作.md](references/P6-剧本创作.md)。\n\n"
         )
         text = text.replace(old_heading, compact_intro.rstrip(), 1)
         path.write_text(text, encoding="utf-8")
@@ -66,7 +71,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             "P6-L-CONTINUITY", "P6-L-REVIEW", "P6-L-RECHECK", "P6-L-DELIVERY",
         ):
             self.assertEqual(controller.count(task_id), 1)
-        self.assertIn("[P6-剧本创作.md](references/P6-剧本创作.md)", controller)
+        self.assertIn("[references/P6-剧本创作.md](references/P6-剧本创作.md)", controller)
         self.assertNotIn("P6-M1-L01", controller)
         self.assertNotIn("P6-V-READ 必读路由", controller)
 
