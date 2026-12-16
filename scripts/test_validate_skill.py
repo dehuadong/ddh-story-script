@@ -89,7 +89,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.edit(
             "references/P6-剧本创作.md",
             "事实/台账影响执行本页 `P6-M7-L03`",
-            "事实/台账影响不再执行本页 `P6-M7-L03`",
+            "事实/台账影响执行本页",
         )
         self.assertTrue(any("P6 stage task route P6-L-RECHECK is missing: P6-M7-L03" in e for e in self.errors()))
 
