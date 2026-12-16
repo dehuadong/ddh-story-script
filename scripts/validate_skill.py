@@ -472,8 +472,14 @@ def validate(skill_root: Path) -> list[str]:
         ] if controller_start >= 0 else []
         controller_end = min(controller_end_candidates) if controller_end_candidates else -1
         controller_text = skill_text[controller_start:controller_end] if controller_start >= 0 and controller_end > controller_start else ""
-        if compact_controller and "[P6-剧本创作.md](references/P6-剧本创作.md)" not in controller_text:
-            errors.append("SKILL.md must link the authoritative P6 stage page.")
+        if compact_controller:
+            stage_page_target = "references/P6-剧本创作.md"
+            controller_links = {
+                match.group("target").split("#", 1)[0].split("?", 1)[0]
+                for match in MARKDOWN_LINK.finditer(controller_text)
+            }
+            if stage_page_target not in controller_links:
+                errors.append("SKILL.md must link the authoritative P6 stage page.")
         for task_id in controller_task_ids:
             if controller_text.count(f"`{task_id}`") != 1:
                 errors.append(f"SKILL.md must index stable P6 task entry exactly once: {task_id}.")
