@@ -67,7 +67,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             "#### `P6-M6-L02`｜正文表演时长估算",
             "#### `P6-M6-LXX`｜叙事密度、晚进与早出",
         )
-        self.assertTrue(any("P6 must define exactly one stable method heading" in e for e in self.errors()))
+        self.assertTrue(any("P6 stage page must define exactly one stable method heading" in e for e in self.errors()))
 
     def test_broken_professional_resource_link_is_detected(self) -> None:
         self.edit(
