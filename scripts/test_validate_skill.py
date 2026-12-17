@@ -283,7 +283,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertIn("已批准且可机械检查的硬性规格由 `P6-V-HARD` 校验", text)
         self.assertIn("正文字符数、对白字符数等可直接统计的数据", text)
         self.assertNotIn("对白朗读估值", text)
-        self.assertNotIn("整体表演时长", text)
+        self.assertIn("不折算成时长数据", text)
         self.assertNotIn("并行关系的计时", text)
 
     def test_m7_is_triggered_by_actual_scope_and_reuses_existing_ledger(self) -> None:
