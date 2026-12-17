@@ -86,7 +86,7 @@ INTERNAL_MARKERS = {
     "P3-故事构建.md": ("P3-M-STORY", "P3-D-SCOPE"),
     "P4-故事总纲.md": ("P4-D-BASELINE", "P4-M-OUTLINE", "P4-D-STATE"),
     "P5-单元规划.md": ("P5-D-UNIT-MAP", "P5-M-SEGMENT", "P5-D-UNIT-LEDGER"),
-    "P6-剧本创作.md": ("P6-M6", "P6-M7", "P6-V-MACHINE", "P6-V-READ"),
+    "P6-剧本创作.md": ("P6-M7", "P6-V-MACHINE", "P6-V-READ"),
     "P7-剧本验收.md": ("P7-V-REGRESSION", "P7-M-REVIEW", "P7-D-FINDINGS"),
 }
 CONTROL_INPUTS = {
@@ -501,7 +501,7 @@ def validate(skill_root: Path) -> list[str]:
             if controller_text.count(f"`{task_id}`") != 1:
                 errors.append(f"SKILL.md must index stable P6 task entry exactly once: {task_id}.")
         for marker in (
-            "P6-M1", "P6-M2", "P6-M3", "P6-M4", "P6-M5", "P6-M6", "P6-M7",
+            "P6-M1", "P6-M2", "P6-M3", "P6-M4", "P6-M5", "P6-M7",
             "P6-V-MACHINE", "P6-V-READ", "P6-V-HARD", "P6-V-METRIC",
             "P6-V-DIALOGUE", "P6-V-PROP",
         ):
@@ -612,18 +612,12 @@ def validate(skill_root: Path) -> list[str]:
             if route_term not in p6_text:
                 errors.append(f"P6 stage page must expose the P6-M5 routing capability: {route_term}.")
 
-        # P6-M6/M7: preserve six stable anchors while enforcing the narrowed
-        # post-draft measurement, evidence-sync and targeted-regression contracts.
-        p6_time_markers = ("P6-M6-L01", "P6-M6-L02", "P6-M6-L03")
+        # P6-M7: preserve the three existing evidence/continuity anchors.
         p6_continuity_markers = ("P6-M7-L01", "P6-M7-L02", "P6-M7-L03")
-        for marker in p6_time_markers + p6_continuity_markers:
+        for marker in p6_continuity_markers:
             if marker not in p6_text:
                 errors.append(f"P6 method anchor is missing: {marker}.")
-            # M6/M7 method anchors are owned by the P6 stage page, not the controller.
         for heading in (
-            "### `P6-M6-L01`｜正文体量与交付规格核对",
-            "### `P6-M6-L02`｜正文表演时长估算",
-            "### `P6-M6-L03`｜既有行动并行关系的计时与实测校准",
             "### `P6-M7-L01`｜本次正文依据与局部连续性核对",
             "### `P6-M7-L02`｜既有 P5 叙事信息台账的实际状态同步",
             "### `P6-M7-L03`｜修订影响范围定向回归",
@@ -631,11 +625,6 @@ def validate(skill_root: Path) -> list[str]:
             if p6_text.count(heading) != 1:
                 errors.append(f"P6 stage page must define exactly one stable method heading: {heading}.")
         for required_rule in (
-            "`P6-M6` 只核对已经写出的正文，不设计戏剧",
-            "硬性边界、目标值和参考值",
-            "没有这些依据时，报告可核验的正文/对白字符数",
-            "真实共享时段只计一次",
-            "只有实际执行且有计时记录才标记为实测",
             "不要求对未涉及的事实类型逐项填表",
             "区分正文执行错误、上游依据缺项/冲突和资料未知",
             "项目已经建立 `P5-NARRATIVE-LEDGER`",
@@ -647,20 +636,10 @@ def validate(skill_root: Path) -> list[str]:
             "`P7` 独立核验计划与正文是否一致",
         ):
             if required_rule not in p6_text:
-                errors.append(f"P6-M6/M7 is missing required narrowed responsibility: {required_rule}.")
-        for forbidden in (
-            "### `P6-M6-L01`｜叙事时间调度",
-            "### `P6-M6-L02`｜叙事密度、晚进与早出",
-            "### `P6-M7-L01`｜九类连续性状态核验",
-            "必须执行 `P6-M6-L01`",
-            "必须执行 `P6-M6-L02`",
-            "九类连续性状态核验",
-            "不要求对未涉及事实类型逐项填表",  # required above; this string is the explicit negative guardrail
-        ):
-            if forbidden in p6_text and forbidden != "不要求对未涉及事实类型逐项填表":
-                errors.append(f"P6 retains a superseded M6/M7 scope: {forbidden}.")
-        # M6/M7 triggers are validated through the task-entry table and the
-        # applicable method sections below, not duplicated controller prose.
+                errors.append(f"P6-M7 is missing required continuity responsibility: {required_rule}.")
+        removed_module_id = "P6-" + "M6"
+        if removed_module_id in p6_text or removed_module_id in skill_text:
+            errors.append("P6 stage and skill index must not retain the removed method module.")
         task_entry_start = p6_text.find("## P6 任务入口与纵向创作闭环")
         task_entry_end = p6_text.find("\n## P6-M｜写作方法", task_entry_start)
         task_entry_text = p6_text[task_entry_start:task_entry_end] if task_entry_start >= 0 and task_entry_end > task_entry_start else ""
@@ -669,7 +648,7 @@ def validate(skill_root: Path) -> list[str]:
             "P6-T02": ("默认只读", "定位证据", "修复方向"),
             "P6-T03": ("授权", "回归"),
             "P6-T04": ("精修", "P6-M5-L06"),
-            "P6-T05": ("P6-M7-L01", "P6-M7-L02", "P6-M6-L01", "P6-M6-L02", "P6-M6-L03"),
+            "P6-T05": ("P6-M7-L01", "P6-M7-L02", "P6-V-HARD"),
             "P6-T06": ("实质修订后", "独立 Agent", "五岗完成", "P6-T07"),
             "P6-T07": ("新旧正文证据", "P6-M7-L03"),
             "P6-T08": ("P6-V-READ", "P6-V-MACHINE"),
@@ -773,7 +752,7 @@ def validate(skill_root: Path) -> list[str]:
             for method in called:
                 if method not in executable:
                     errors.append(f"P6 route {module} must call an executable method from {filename}: {method}.")
-        for marker in ("P6-M6-L01", "P6-M6-L02", "P6-M6-L03", "P6-M7-L01", "P6-M7-L02", "P6-M7-L03"):
+        for marker in ("P6-M7-L01", "P6-M7-L02", "P6-M7-L03"):
             if len(re.findall(rf"(?<![A-Z0-9-]){re.escape(marker)}(?![A-Z0-9-])", p6_text)) < 2:
                 errors.append(f"P6 stage method must define and route {marker}.")
             # Detailed M6/M7 anchors are owned by the P6 stage page.
@@ -782,7 +761,7 @@ def validate(skill_root: Path) -> list[str]:
             errors.append("P6 must define exactly one P6-V-READ author self-check section.")
         for self_check_rule in (
             "真实通读整场/全文", "回看适用方法", "关键正文证据",
-            "文本估算", "真实演员朗读/排演", "已知高影响问题尚未处理",
+            "必要时结合动作、停顿和转场走台", "不据此推算整体表演时长", "已知高影响问题尚未处理",
         ):
             if self_check_rule not in p6_text:
                 errors.append(f"P6-V-READ is missing its author self-check rule: {self_check_rule}.")
