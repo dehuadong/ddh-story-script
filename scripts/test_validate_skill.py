@@ -68,8 +68,8 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         end = text.index("\n## P7/Finalize", start)
         controller = text[start:end]
         for task_id in (
-            "P6-L-WRITE", "P6-L-DIAGNOSE", "P6-L-REVISE", "P6-L-POLISH",
-            "P6-L-CONTINUITY", "P6-L-REVIEW", "P6-L-RECHECK", "P6-L-DELIVERY",
+            "P6-T01", "P6-T02", "P6-T03", "P6-T04",
+            "P6-T05", "P6-T06", "P6-T07", "P6-T08",
         ):
             self.assertEqual(controller.count(task_id), 1)
         self.assertIn("[P6 阶段页的任务入口与纵向创作闭环](references/P6-剧本创作.md#p6-任务入口与纵向创作闭环)", controller)
@@ -129,10 +129,10 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_validator_rejects_missing_controller_task_entry(self) -> None:
         self.edit(
             "SKILL.md",
-            "`P6-L-REVIEW`。",
-            "`P6-L-REVIEW-MISSING`。",
+            "`P6-T06`。",
+            "`P6-T06-MISSING`。",
         )
-        self.assertTrue(any("SKILL.md must index stable P6 task entry exactly once: P6-L-REVIEW" in e for e in self.errors()))
+        self.assertTrue(any("SKILL.md must index stable P6 task entry exactly once: P6-T06" in e for e in self.errors()))
 
     def test_missing_professional_resource_is_detected(self) -> None:
         (self.skill_root / "references" / "scene-dramaturgy.md").unlink()
@@ -161,17 +161,17 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             "对白精修见下文。",
         )
         self.assertIn(
-            "P6 stage task P6-L-POLISH is missing a resource link: dialogue-writing.md.",
+            "P6 stage task P6-T04 is missing a resource link: dialogue-writing.md.",
             self.errors(),
         )
 
     def test_missing_controller_route_is_detected(self) -> None:
         self.edit(
             "references/P6-剧本创作.md",
-            "触发事实或承接影响时执行 `P6-M7-L03`",
+            "按影响执行 `P6-M7-L03`",
             "触发事实或承接影响时回归",
         )
-        self.assertTrue(any("P6 stage task route P6-L-RECHECK is missing: P6-M7-L03" in e for e in self.errors()))
+        self.assertTrue(any("P6 stage task route P6-T07 is missing: P6-M7-L03" in e for e in self.errors()))
 
     def test_missing_diagnostic_only_boundary_is_detected(self) -> None:
         self.edit(
@@ -179,7 +179,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             "交定位证据、根因、影响与修复方向，默认只读",
             "交定位证据、根因、影响与修复方向，可修改",
         )
-        self.assertTrue(any("P6 stage task route P6-L-DIAGNOSE is missing: 默认只读" in e for e in self.errors()))
+        self.assertTrue(any("P6 stage task route P6-T02 is missing: 默认只读" in e for e in self.errors()))
 
     def test_missing_p7_independent_review_boundary_is_detected(self) -> None:
         self.edit(
@@ -193,7 +193,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
         for phrase in (
             "创作质量闭环",
-            "`P6-L-DIAGNOSE`",
+            "`P6-T02`",
             "意见处置",
             "获授权修订后的复核/回归",
             "综合创作质量评价",
@@ -316,8 +316,8 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             "问题表现",
             "根因",
             "严重程度",
-            "多专业视角是同一审查主体",
-            "不得虚构独立岗位人员",
+            "隔离上下文中独立审读",
+            "不得虚构派发或审稿结果",
             "未完整读取不得宣称全稿审查或综合评价",
         ):
             self.assertIn(phrase, text)
@@ -360,10 +360,10 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_validator_rejects_missing_p6_independent_review_contract(self) -> None:
         self.edit(
             "references/P6-剧本创作.md",
-            "多专业视角是同一审查主体的结构化分析",
+            "不得以同一上下文中的角色化自评冒充独立审稿",
             "多专业视角是多个真实独立审查主体",
         )
-        self.assertTrue(any("多专业视角是同一审查主体" in e for e in self.errors()))
+        self.assertTrue(any("不得以同一上下文中的角色化自评冒充独立审稿" in e for e in self.errors()))
 
     def test_validator_rejects_missing_review_disposition_authority_boundary(self) -> None:
         self.edit(
