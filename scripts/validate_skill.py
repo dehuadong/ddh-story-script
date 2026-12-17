@@ -618,9 +618,9 @@ def validate(skill_root: Path) -> list[str]:
             if marker not in p6_text:
                 errors.append(f"P6 method anchor is missing: {marker}.")
         for heading in (
-            "### `P6-M7-L01`｜本次正文依据与局部连续性核对",
-            "### `P6-M7-L02`｜既有 P5 叙事信息台账的实际状态同步",
-            "### `P6-M7-L03`｜修订影响范围定向回归",
+            "#### `P6-M7-L01`｜本次正文依据与局部连续性核对",
+            "#### `P6-M7-L02`｜既有 P5 叙事信息台账的实际状态同步",
+            "#### `P6-M7-L03`｜修订影响范围定向回归",
         ):
             if p6_text.count(heading) != 1:
                 errors.append(f"P6 stage page must define exactly one stable method heading: {heading}.")
@@ -755,7 +755,7 @@ def validate(skill_root: Path) -> list[str]:
         for marker in ("P6-M7-L01", "P6-M7-L02", "P6-M7-L03"):
             if len(re.findall(rf"(?<![A-Z0-9-]){re.escape(marker)}(?![A-Z0-9-])", p6_text)) < 2:
                 errors.append(f"P6 stage method must define and route {marker}.")
-            # Detailed M6/M7 anchors are owned by the P6 stage page.
+            # Detailed M7 anchors are owned by the P6 stage page.
         self_check_heading = "### `P6-V-READ`｜作者通读、自检与交稿符合性"
         if p6_text.count(self_check_heading) != 1:
             errors.append("P6 must define exactly one P6-V-READ author self-check section.")
