@@ -129,8 +129,8 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_validator_rejects_missing_controller_task_entry(self) -> None:
         self.edit(
             "SKILL.md",
-            "`P6-T06`。",
-            "`P6-T06-MISSING`。",
+            "`P6-T06`；",
+            "`P6-T06-MISSING`；",
         )
         self.assertTrue(any("SKILL.md must index stable P6 task entry exactly once: P6-T06" in e for e in self.errors()))
 
@@ -351,7 +351,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
             "### `P6-V-READ`｜作者通读、自检与交稿符合性",
             "用户明确要求时，按实际通读范围",
             "意见处置不是改稿授权",
-            "多专业视角是同一审查主体",
+            "隔离上下文中独立审读",
             "未完整读取不得宣称全稿审查或综合评价",
             "转 `P7`",
         ):
