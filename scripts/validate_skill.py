@@ -470,8 +470,8 @@ def validate(skill_root: Path) -> list[str]:
     if p6_file.is_file():
         p6_text = p6_file.read_text(encoding="utf-8-sig")
         controller_task_ids = (
-            "P6-L-WRITE", "P6-L-DIAGNOSE", "P6-L-REVISE", "P6-L-POLISH",
-            "P6-L-CONTINUITY", "P6-L-REVIEW", "P6-L-RECHECK", "P6-L-DELIVERY",
+            "P6-T01", "P6-T02", "P6-T03", "P6-T04",
+            "P6-T05", "P6-T06", "P6-T07", "P6-T08",
         )
         controller_start = skill_text.find("## P6 阶段入口")
         compact_controller = controller_start >= 0
@@ -665,28 +665,28 @@ def validate(skill_root: Path) -> list[str]:
         task_entry_end = p6_text.find("\n## P6-M｜写作方法", task_entry_start)
         task_entry_text = p6_text[task_entry_start:task_entry_end] if task_entry_start >= 0 and task_entry_end > task_entry_start else ""
         task_routes = {
-            "P6-L-WRITE": ("P6-M1-L05",),
-            "P6-L-DIAGNOSE": ("默认只读", "定位证据", "修复方向"),
-            "P6-L-REVISE": ("授权", "回归"),
-            "P6-L-POLISH": ("精修", "P6-M5-L06"),
-            "P6-L-CONTINUITY": ("P6-M7-L01", "P6-M7-L02", "P6-M6-L01", "P6-M6-L02", "P6-M6-L03"),
-            "P6-L-REVIEW": ("实质修订后", "正文证据", "P6-L-RECHECK"),
-            "P6-L-RECHECK": ("新旧正文证据", "P6-M7-L03"),
-            "P6-L-DELIVERY": ("P6-V-READ", "P6-V-MACHINE"),
+            "P6-T01": ("P6-M1-L05",),
+            "P6-T02": ("默认只读", "定位证据", "修复方向"),
+            "P6-T03": ("授权", "回归"),
+            "P6-T04": ("精修", "P6-M5-L06"),
+            "P6-T05": ("P6-M7-L01", "P6-M7-L02", "P6-M6-L01", "P6-M6-L02", "P6-M6-L03"),
+            "P6-T06": ("实质修订后", "独立 Agent", "五岗完成", "P6-T07"),
+            "P6-T07": ("新旧正文证据", "P6-M7-L03"),
+            "P6-T08": ("P6-V-READ", "P6-V-MACHINE"),
         }
         writing_resources = {
             "scene-dramaturgy.md", "character-conflict.md", "narrative-emotion.md",
             "action-performance.md", "dialogue-writing.md",
         }
         task_resource_links = {
-            "P6-L-WRITE": writing_resources | {"../templates/剧本正文.md"},
-            "P6-L-DIAGNOSE": writing_resources,
-            "P6-L-REVISE": writing_resources,
-            "P6-L-POLISH": {"action-performance.md", "dialogue-writing.md"},
-            "P6-L-CONTINUITY": {"剧本格式规范.md"},
-            "P6-L-REVIEW": {"#多视角独立审稿"},
-            "P6-L-RECHECK": {"#意见处置与修订复审"},
-            "P6-L-DELIVERY": {"剧本格式规范.md", "P7-剧本验收.md"},
+            "P6-T01": writing_resources | {"../templates/剧本正文.md"},
+            "P6-T02": writing_resources,
+            "P6-T03": writing_resources,
+            "P6-T04": {"action-performance.md", "dialogue-writing.md"},
+            "P6-T05": {"剧本格式规范.md"},
+            "P6-T06": {"#多视角独立审稿"},
+            "P6-T07": {"#意见处置与修订复审"},
+            "P6-T08": {"剧本格式规范.md", "P7-剧本验收.md"},
         }
         for task_id, required_terms in task_routes.items():
             rows = [line for line in task_entry_text.splitlines() if line.startswith(f"| `{task_id}` |")]
@@ -701,8 +701,8 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append(f"P6 stage task {task_id} must have a dedicated resource column.")
                 continue
             links = {match.group("target") for match in MARKDOWN_LINK.finditer(cells[2])}
-            if task_id == "P6-L-DIAGNOSE" and "](#九维初稿诊断)" not in cells[3]:
-                errors.append("P6-L-DIAGNOSE must link its nine-dimension diagnosis from the execution column.")
+            if task_id == "P6-T02" and "](#九维初稿诊断)" not in cells[3]:
+                errors.append("P6-T02 must link its nine-dimension diagnosis from the execution column.")
             for target in sorted(task_resource_links[task_id] - links):
                 errors.append(f"P6 stage task {task_id} is missing a resource link: {target}.")
             for required_term in required_terms:
@@ -788,10 +788,14 @@ def validate(skill_root: Path) -> list[str]:
                 errors.append(f"P6-V-READ is missing its author self-check rule: {self_check_rule}.")
         for review_route in (
             "冻结被审查稿件的唯一版本", "未完整读取不得宣称全稿审查或综合评价",
-            "同一冻结版本", "在接触其他视角的意见前独立提交首轮判断",
-            "多专业视角是同一审查主体", "模拟多视角预审",
+            "冻结同一待审版本及批次范围", "完整正文、必要上下文、用户改编策略",
+            "隔离上下文中独立审读", "独立 Agent 派发能力",
+            "不得以同一上下文中的角色化自评冒充独立审稿",
+            "运行环境不支持独立派发时，明确报告限制", "编剧不得兼任本轮独立审稿者",
+            "T02 的初稿诊断不计入 T06", "总编审", "不以多数票代替判断",
             "意见处置不是改稿授权", "接受：", "部分接受：", "不采纳：", "待作者决定：",
             "原问题是否由新正文证据实际关闭", "未受影响正文是否保持不变",
+            "审稿结论", "PASS", "REVISE", "RESTRUCTURE",
             "综合创作质量评价", "成立/基本成立但有局部问题/存在实质问题/未评价",
             "涉及委托、已批准总纲/单元大纲符合性、全稿交付完整性或独立可行性定稿验收时，转 `P7`",
         ):
@@ -806,6 +810,8 @@ def validate(skill_root: Path) -> list[str]:
         for role in ("主编/故事编辑", "人物/对白编辑", "导演/表演视角", "连续性审稿", "目标观众视角"):
             if not re.search(rf"(?m)^\d+\. \*\*{re.escape(role)}\*\*", independent_review):
                 errors.append(f"P6 independent editorial round is missing a reading perspective: {role}.")
+        if "SIMULATED_REVIEW" in p6_text or "模拟多视角预审" in p6_text:
+            errors.append("P6 must not treat same-context simulated perspectives as independent editorial review.")
         diagnostic_heading = "### 九维初稿诊断"
         diagnostic_start = p6_text.find(diagnostic_heading)
         diagnostic_end = p6_text.find("\n### 多视角独立审稿", diagnostic_start)
