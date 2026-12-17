@@ -302,7 +302,7 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertNotIn("表演时长", text)
         self.assertNotIn("体量核算", text)
         self.assertIn("动作节拍用 `P6-M4-L04-L01`", text)
-        self.assertIn("故事时间/叙事时间呈现", text)
+        self.assertIn("P6-M3-L01-L02", text)
 
     def test_duplicate_project_ledger_prohibition_is_detected(self) -> None:
         path = self.skill_root / "SKILL.md"
