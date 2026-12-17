@@ -141,8 +141,8 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_missing_stable_method_heading_is_detected(self) -> None:
         self.edit(
             "references/P6-剧本创作.md",
-            "### `P6-M7-L02`｜既有 P5 叙事信息台账的实际状态同步",
-            "### `P6-M7-LXX`｜错误标题",
+            "#### `P6-M7-L02`｜既有 P5 叙事信息台账的实际状态同步",
+            "#### `P6-M7-LXX`｜错误标题",
         )
         self.assertTrue(any("P6 stage page must define exactly one stable method heading" in e for e in self.errors()))
 
