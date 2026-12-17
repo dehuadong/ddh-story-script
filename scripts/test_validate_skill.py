@@ -141,8 +141,8 @@ class SkillValidatorNegativeTests(unittest.TestCase):
     def test_missing_stable_method_heading_is_detected(self) -> None:
         self.edit(
             "references/P6-剧本创作.md",
-            "#### `P6-M6-L02`｜正文表演时长估算",
-            "#### `P6-M6-LXX`｜叙事密度、晚进与早出",
+            "### `P6-M7-L02`｜既有 P5 叙事信息台账的实际状态同步",
+            "### `P6-M7-LXX`｜错误标题",
         )
         self.assertTrue(any("P6 stage page must define exactly one stable method heading" in e for e in self.errors()))
 
@@ -274,15 +274,17 @@ class SkillValidatorNegativeTests(unittest.TestCase):
                 for e in self.errors())
         )
 
-    def test_m6_only_checks_existing_draft_spec_and_timing(self) -> None:
+    def test_removed_volume_and_timing_methods_are_not_part_of_p6(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
-        self.assertIn("`P6-M6` 只核对已经写出的正文，不设计戏剧", text)
-        self.assertIn("P6-M6-L01", text)
-        self.assertIn("正文体量与交付规格核对", text)
-        self.assertIn("正文表演时长估算", text)
-        self.assertIn("既有行动并行关系的计时与实测校准", text)
-        self.assertNotIn("叙事时间调度", text)
-        self.assertNotIn("叙事密度、晚进与早出", text)
+        skill = (self.skill_root / "SKILL.md").read_text(encoding="utf-8")
+        removed_module_id = "P6-" + "M6"
+        self.assertNotIn(removed_module_id, text)
+        self.assertNotIn(removed_module_id, skill)
+        self.assertIn("已批准且可机械检查的硬性规格由 `P6-V-HARD` 校验", text)
+        self.assertIn("正文字符数、对白字符数等可直接统计的数据", text)
+        self.assertNotIn("对白朗读估值", text)
+        self.assertNotIn("整体表演时长", text)
+        self.assertNotIn("并行关系的计时", text)
 
     def test_m7_is_triggered_by_actual_scope_and_reuses_existing_ledger(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
@@ -292,13 +294,15 @@ class SkillValidatorNegativeTests(unittest.TestCase):
         self.assertIn("不自动升级为全量连续性审查", text)
         self.assertNotIn("九类连续性状态核验", text)
 
-    def test_skill_routes_m6_creation_methods_back_to_m3_m4(self) -> None:
+    def test_timing_and_volume_are_not_routed_as_professional_methods(self) -> None:
         text = (self.skill_root / "references" / "P6-剧本创作.md").read_text(encoding="utf-8")
+        task_table = text.split("## P6 任务入口与纵向创作闭环", 1)[1].split("## P6-M｜写作方法", 1)[0]
+        self.assertIn("P6-V-HARD", task_table)
+        self.assertIn("P6-M7-L01", task_table)
+        self.assertNotIn("表演时长", text)
+        self.assertNotIn("体量核算", text)
+        self.assertIn("动作节拍用 `P6-M4-L04-L01`", text)
         self.assertIn("故事时间/叙事时间呈现", text)
-        estimation_method = text.split("#### `P6-M6-L02`", 1)[1].split("#### `P6-M6-L03`", 1)[0]
-        for method in ("P6-M1-L02", "P6-M3-L01-L02", "P6-M3-L05", "P6-M4-L04-L01", "P6-M5-L05"):
-            self.assertIn(f"`{method}`", estimation_method)
-        self.assertIn("真实共享时段只计一次", text)
 
     def test_duplicate_project_ledger_prohibition_is_detected(self) -> None:
         path = self.skill_root / "SKILL.md"
