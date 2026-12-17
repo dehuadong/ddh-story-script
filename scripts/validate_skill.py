@@ -761,7 +761,7 @@ def validate(skill_root: Path) -> list[str]:
             errors.append("P6 must define exactly one P6-V-READ author self-check section.")
         for self_check_rule in (
             "真实通读整场/全文", "回看适用方法", "关键正文证据",
-            "必要时结合动作、停顿和转场走台", "不据此推算整体表演时长", "已知高影响问题尚未处理",
+            "必要时结合动作、停顿和转场走台", "不折算成时长数据", "已知高影响问题尚未处理",
         ):
             if self_check_rule not in p6_text:
                 errors.append(f"P6-V-READ is missing its author self-check rule: {self_check_rule}.")
