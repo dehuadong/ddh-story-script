@@ -49,7 +49,7 @@ description: 以平台短剧（如红果）创作为主的剧本创作技能，�
 | P3 | 故事构建与边界 | `P3-M-STORY`、`P3-D-SCOPE` |
 | P4 | 故事基线与展开 | `P4-D-BASELINE`、`P4-M-OUTLINE`、`P4-D-STATE` |
 | P5 | 拆分、映射、单元状态 | `P5-M-SEGMENT`、`P5-D-UNIT-MAP`、`P5-D-UNIT-LEDGER` |
-| P6 | 阶段任务入口、专业方法与验证 | `P6-M1`、`P6-M2`、`P6-M3`、`P6-M4`、`P6-M5`、`P6-M6`、`P6-M7`、`P6-V-MACHINE`、`P6-V-READ`；任务入口 ID 见 P6 阶段页 |
+| P6 | 阶段任务入口、专业方法与验证 | `P6-M1`、`P6-M2`、`P6-M3`、`P6-M4`、`P6-M5`、`P6-M7`、`P6-V-MACHINE`、`P6-V-READ`；任务入口 ID 见 P6 阶段页 |
 | P7 | 剧本验收、回归、问题记录 | `P7-M-REVIEW`、`P7-V-REGRESSION`、`P7-D-FINDINGS` |
 
 | L 瞄点 | 分类问题 | 可选形态 |
